@@ -68,24 +68,22 @@ describe("my-project", () => {
             .rpc();
 
         try {
+            const keypair = Keypair.generate();
 
             await program2
                 .methods
-                .checkAddressInfo("", houseNumber, street, city)
+                .checkAddressInfo("ss", 0, street, city)
                 .accounts({
-                    addressInfo: newAccountKp.publicKey,
+                    addressInfo: keypair.publicKey,
                     payer: anchor.getProvider().publicKey,
                 })
-                .signers([newAccountKp])
+                .signers([keypair])
                 .rpc();
 
         } catch (e) {
-            console.log("Caught error as expected:", e);
             assert.isTrue(e instanceof AnchorError);
         }
-        // console.log("Your transaction signature", tx);
     });
-
 
   it("create & close user should work", async () => {
       // Add your test here.
@@ -95,6 +93,15 @@ describe("my-project", () => {
       const street = "Main";
       const city = "NY";
       const newAccountKp = Keypair.generate();
+      
+      // Airdrop SOL to the new account to pay for account creation
+      const provider = anchor.getProvider();
+      const signature = await provider.connection.requestAirdrop(newAccountKp.publicKey, 2 * anchor.web3.LAMPORTS_PER_SOL);
+
+      const { blockhash, lastValidBlockHeight } = await provider.connection.getLatestBlockhash();
+      // Wait for the airdrop to be confirmed
+      await provider.connection.confirmTransaction( {signature, blockhash, lastValidBlockHeight }, 'confirmed');
+
       // Derive the PDA for the user's account.
       const [userAccountAddress] = PublicKey
           .findProgramAddressSync(

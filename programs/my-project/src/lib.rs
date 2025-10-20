@@ -128,13 +128,19 @@ mod my_project {
         _street: String,
         _city: String,
     ) -> Result<()> {
-        if _house_number == 0 {
+        if _street == "" {
+            msg!("_street is empty");
             return err!(MyError::ZeroValue);
         }
 
         if &_name == "" {
             msg!("Name is empty");
-            return err!(MyError::ZeroValue);
+            return err!(MyError::ZeroValue1);
+        }
+
+        if &_house_number == &0 {
+            msg!("house_number is empty");
+            return err!(MyError::ZeroValue2);
         }
         Ok(())
     }
@@ -175,4 +181,8 @@ pub struct NewAccount {
 pub enum MyError {
     #[msg("zero value")]
     ZeroValue,
+    #[msg("zero value1")]
+    ZeroValue1,
+    #[msg("zero value2")]
+    ZeroValue2,
 }

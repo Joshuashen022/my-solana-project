@@ -65,6 +65,7 @@ mod my_project {
     }
 
     pub fn create_user(ctx: Context<CreateUserContext>, name: String) -> Result<()> {
+        msg!("Create new user");
         *ctx.accounts.user_account = UserState {
             bump: ctx.bumps.user_account,
             user: ctx.accounts.user.key(),

@@ -10,7 +10,7 @@ describe("my-project", () => {
   anchor.setProvider(anchor.AnchorProvider.env());
 
   const program2 = anchor.workspace.MyProject as Program<MyProject>;
-
+  const provider = anchor.getProvider();
   const newAccountKp = Keypair.generate();
   const origin = 42;
 
@@ -18,7 +18,7 @@ describe("my-project", () => {
     // Add your test here.
     // const newAccountKp = new
     const data = new BN(origin);
-    await program2
+    const signature = await program2
         .methods
         .initialize(data)
         .accounts({
@@ -62,6 +62,27 @@ describe("my-project", () => {
         const currentData = await program2.account.newAccount.fetch(newAccountKp.publicKey);
 
         expect(Number(currentData.data)).to.equals(origin);
+    });
+
+    it("re-initialized different owner should filed", async () => {
+        // Add your test here.
+        // const newAccountKp = new
+        const random = Keypair.generate();
+        const data = new BN(origin);
+        try {
+            await program2
+                .methods
+                .initialize(data)
+                .accounts({
+                    newAccount: newAccountKp.publicKey,
+                })
+                .signers([random])// should be same as `newAccountKp`
+                .rpc();
+        }catch (error) {
+            const errorMessage = (error as Error).message;
+            assert.isTrue(errorMessage.includes('unknown signer'));
+        }
+
     });
 
   it("create_address_info should work", async () => {
@@ -131,7 +152,6 @@ describe("my-project", () => {
       const newAccountKp = Keypair.generate();
 
       // Airdrop SOL to the new account to pay for account creation
-      const provider = anchor.getProvider();
       const user = (provider.wallet as anchor.Wallet).payer;
       const signature = await provider.connection.requestAirdrop(newAccountKp.publicKey, 2 * anchor.web3.LAMPORTS_PER_SOL);
 
@@ -146,7 +166,7 @@ describe("my-project", () => {
               program2.programId
           );
       
-      await program2
+      const signature2 = await program2
             .methods
             .createUser(name)
             // .accounts({
@@ -154,7 +174,16 @@ describe("my-project", () => {
             // })
             .signers([user])
             .rpc();
-
+      {
+          const { blockhash, lastValidBlockHeight } = await provider.connection.getLatestBlockhash();
+          await provider.connection.confirmTransaction( {signature: signature2, blockhash, lastValidBlockHeight }, 'confirmed');
+          const txInfo = await provider.connection.getParsedTransaction(signature2, {
+              commitment: "confirmed",
+              maxSupportedTransactionVersion: 0
+          });
+          // console.log("logs", txInfo.meta.logMessages)
+          expect(txInfo.meta.logMessages).to.contain("Program log: Create new user")
+      }
       const dataFromPda = await program2.account.userState.fetch(userAccountAddress);
       expect(dataFromPda.name).equals(name)
     });

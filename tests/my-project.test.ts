@@ -2,31 +2,67 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program, AnchorError } from "@coral-xyz/anchor";
 import { MyProject } from "../target/types/my_project";
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { assert } from "chai";
+import { assert, expect } from "chai";
 import BN from "bn.js";
+
 describe("my-project", () => {
   // Configure the client to use the local cluster.
   anchor.setProvider(anchor.AnchorProvider.env());
 
   const program2 = anchor.workspace.MyProject as Program<MyProject>;
 
-  it("Is initialized!", async () => {
+  const newAccountKp = Keypair.generate();
+  const origin = 42;
+
+  it("initialized should work", async () => {
     // Add your test here.
     // const newAccountKp = new
-    const data = new BN(42);
-    const newAccountKp = Keypair.generate();
-    const tx = await program2
+    const data = new BN(origin);
+    await program2
         .methods
         .initialize(data)
         .accounts({
-            newAccount: newAccountKp.publicKey,
-            signer: anchor.getProvider().publicKey,
+            newAccount: newAccountKp.publicKey, // 指定地址，这个地址还不存在！
+            // signer: anchor.getProvider().publicKey, // optional
         })
-        .signers([newAccountKp])
-        .rpc();
-    console.log("Your transaction signature", tx);
-    console.log("Address info created successfully with shorter strings!");
+        .signers([newAccountKp])// 需要新账户的签名授权创建
+        .rpc();// ← 这里钱包会自动签名交易
+        const currentData = await program2.account.newAccount.fetch(newAccountKp.publicKey);
+
+      expect(Number(currentData.data)).to.equals(origin);
   });
+
+  it("Is increase!", async () => {
+      await program2
+          .methods
+          .increment()
+          .accounts({
+                newAccount: newAccountKp.publicKey, // 这个地址已经存在！
+                signer: anchor.getProvider().publicKey,
+            })
+          // 不需要 .signers([newAccountKp])
+            .rpc();
+        const currentData2 = await program2.account.newAccount.fetch(newAccountKp.publicKey);
+        expect(Number(currentData2.data)).to.equals(origin + 1);
+    });
+
+  it("re-initialized should work", async () => {
+        // Add your test here.
+        // const newAccountKp = new
+        const data = new BN(origin);
+        await program2
+            .methods
+            .initialize(data)
+            .accounts({
+                newAccount: newAccountKp.publicKey,
+                // signer: anchor.getProvider().publicKey, // optional
+            })
+            .signers([newAccountKp])
+            .rpc();
+        const currentData = await program2.account.newAccount.fetch(newAccountKp.publicKey);
+
+        expect(Number(currentData.data)).to.equals(origin);
+    });
 
   it("create_address_info should work", async () => {
     // Add your test here.
@@ -93,9 +129,10 @@ describe("my-project", () => {
       const street = "Main";
       const city = "NY";
       const newAccountKp = Keypair.generate();
-      
+
       // Airdrop SOL to the new account to pay for account creation
       const provider = anchor.getProvider();
+      const user = (provider.wallet as anchor.Wallet).payer;
       const signature = await provider.connection.requestAirdrop(newAccountKp.publicKey, 2 * anchor.web3.LAMPORTS_PER_SOL);
 
       const { blockhash, lastValidBlockHeight } = await provider.connection.getLatestBlockhash();
@@ -105,19 +142,21 @@ describe("my-project", () => {
       // Derive the PDA for the user's account.
       const [userAccountAddress] = PublicKey
           .findProgramAddressSync(
-              [Buffer.from('USER'), newAccountKp.publicKey.toBuffer()],
+              [Buffer.from('USER'), user.publicKey.toBuffer()],
               program2.programId
           );
-
-      // @ts-ignore
+      
       await program2
             .methods
             .createUser(name)
-            .accounts({
-                user: newAccountKp.publicKey,
-            })
-            .signers([newAccountKp])
+            // .accounts({
+            //     user: user.publicKey,// 这个不再需要，因为user是provider的
+            // })
+            .signers([user])
             .rpc();
+
+      const dataFromPda = await program2.account.userState.fetch(userAccountAddress);
+      expect(dataFromPda.name).equals(name)
     });
 
 });

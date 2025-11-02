@@ -7,6 +7,7 @@ skip-lint = false
 
 [programs.localnet]
 my_project = "9AEX5r55JQxpqHYmzH9RnQV9rerXvJDDc5EeRhaymak3"
+lever = "8iKpB6eySsE4dyCtgNcGvKbUpEnRbwpmZTYYkTZTATAa"
 
 [registry]
 url = "https://api.apr.dev"

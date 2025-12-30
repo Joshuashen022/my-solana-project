@@ -44,7 +44,7 @@ describe("my-project", () => {
             .rpc();
         const currentData2 = await program2.account.newAccount.fetch(newAccountKp.publicKey);
         expect(Number(currentData2.data)).to.equals(origin + 1);
-    });
+  });
 
   it("re-initialized should work", async () => {
         // Add your test here.
@@ -64,7 +64,7 @@ describe("my-project", () => {
         expect(Number(currentData.data)).to.equals(origin);
     });
 
-    it("re-initialized different owner should filed", async () => {
+  it("re-initialized different owner should filed", async () => {
         // Add your test here.
         // const newAccountKp = new
         const random = Keypair.generate();
@@ -186,6 +186,65 @@ describe("my-project", () => {
       }
       const dataFromPda = await program2.account.userState.fetch(userAccountAddress);
       expect(dataFromPda.name).equals(name)
+    });
+
+  it("compute_hash_only should work", async () => {
+      // 动态导入 ES 模块
+      const { computeBlake3Hash } = await import("./helpers/hash.mjs");
+        // Add your test here.
+        // Use much shorter strings to reduce compute unit consumption
+        const testString = "Hello, Solana BLAKE3!";
+        const clientHash = computeBlake3Hash(Buffer.from(testString));
+        console.log("Client hash:", clientHash);
+
+        const data = Buffer.from(testString);
+        const simulation = await program2
+            .methods
+            .computeHashOnly(data)
+            .accounts({
+                user: anchor.getProvider().publicKey,
+            })
+            .simulate();
+        
+        // 从 simulation 的 logs 中提取 hash
+        // simulation 对象的结构可能是 { value: { logs: [...] } } 或直接 { logs: [...] }
+        const simResponse = simulation as any;
+        const logs = simResponse.raw || [];
+        // 匹配格式: "Program log: [164, 33, 213, 22, ...]" (包含多个数字的数组)
+        const hashLog = logs.find((log: string) => 
+            log.startsWith("Program log: [") && log.match(/\[\d+,\s*\d+/)
+        );
+        
+        assert.exists(hashLog, "Hash should be logged");
+        console.log("Hash log:", hashLog);
+        
+        // 从日志中提取数组部分: "Program log: [164, 33, 213, 22, ...]"
+        const arrayMatch = hashLog.match(/\[([\d,\s]+)\]/);
+        assert.exists(arrayMatch, "Hash array should be found in log");
+        
+        // 解析数组字符串为数字数组
+        const hashArray = arrayMatch[1].split(',').map((num: string) => parseInt(num.trim(), 10));
+        const programHash = Buffer.from(hashArray);
+        
+        // 将客户端 hash (Uint8Array) 转换为 Buffer 以便比较
+        const clientHashBuffer = Buffer.from(clientHash);
+        
+        // 比较两个 hash 是否完全一致
+        assert.equal(
+            programHash.length,
+            clientHashBuffer.length,
+            "Hash lengths should match"
+        );
+        
+        assert.equal(
+            programHash.toString("hex"),
+            clientHashBuffer.toString("hex"),
+            "Program hash should match client-side computation"
+        );
+        
+        console.log("✓ Hashes match! Verification successful.");
+        console.log("Program hash (hex):", programHash.toString("hex"));
+        console.log("Client hash (hex):", clientHashBuffer.toString("hex"));
     });
 
 });

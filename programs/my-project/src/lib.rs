@@ -2,7 +2,7 @@ use account_data::*;
 use anchor_lang::prelude::*;
 use close_account::*;
 use favorite::*;
-
+use solana_program::blake3;
 
 declare_id!("9AEX5r55JQxpqHYmzH9RnQV9rerXvJDDc5EeRhaymak3");
 declare_program!(lever);
@@ -106,6 +106,18 @@ mod my_project {
             color,
             hobbies,
         });
+        Ok(())
+    }
+
+    // Read-only: Compute hash without storing (use with simulate)
+    pub fn compute_hash_only(_ctx: Context<ComputeHashOnly>, data: Vec<u8>) -> Result<()> {
+        // Compute BLAKE3 hash
+        let hash = blake3::hash(&data);
+
+        // Emit hash in logs (can be read from simulation)
+        msg!("{:?}", hash.to_bytes());
+        msg!("Data length: {} bytes", data.len());
+
         Ok(())
     }
 }
@@ -300,4 +312,9 @@ pub struct PullLever<'info> {
     #[account(mut)]
     pub power: Account<'info, PowerStatus>,
     pub lever_program: Program<'info, Lever>,
+}
+
+#[derive(Accounts)]
+pub struct ComputeHashOnly<'info> {
+    pub user: Signer<'info>,
 }

@@ -18,3 +18,7 @@ wallet = ".config/id.json"
 
 [scripts]
 test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 \"tests/**/*.ts\""
+
+[test.validator]
+# 启用程序日志
+url = "http://127.0.0.1:8899"

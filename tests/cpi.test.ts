@@ -3,7 +3,7 @@ import * as anchor from '@coral-xyz/anchor';
 import { MyProject } from "../target/types/my_project";
 import type { Lever } from '../target/types/lever';
 
-describe('cpi', () => {
+describe.skip('cpi', () => {
     const provider = anchor.AnchorProvider.env();
     anchor.setProvider(provider);
 

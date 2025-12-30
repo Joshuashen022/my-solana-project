@@ -1,10 +1,12 @@
+mod verify_ed25519;
+
 use account_data::*;
 use anchor_lang::prelude::*;
 use close_account::*;
 use favorite::*;
 use solana_program::blake3;
 
-declare_id!("9AEX5r55JQxpqHYmzH9RnQV9rerXvJDDc5EeRhaymak3");
+declare_id!("GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR");
 declare_program!(lever);
 use lever::accounts::PowerStatus;
 use lever::cpi::accounts::SwitchPower;
@@ -120,6 +122,27 @@ mod my_project {
 
         Ok(())
     }
+
+    // pub fn verify_signature(
+    //     ctx: Context<ComputeHashOnly>,
+    //     message: Vec<u8>,
+    //     signature: [u8; 64],
+    //     signer_pubkey: Pubkey,
+    // ) -> Result<()> {
+    //     // 方法 1: 直接在程序中验证
+    //     let is_valid = verify_ed25519(
+    //         &signature,
+    //         signer_pubkey.as_ref(),
+    //         &message,
+    //     )?;
+        
+    //     require!(is_valid, ErrorCode::InvalidSignature);
+        
+    //     msg!("Signature verified successfully!");
+    //     msg!("Signer: {}", signer_pubkey);
+        
+    //     Ok(())
+    // }
 }
 
 pub mod account_data {
@@ -269,7 +292,7 @@ pub mod favorite{
 #[derive(Accounts)]
 pub struct Initialize<'info> {
     /// solidity
-    /// mapping(address owner=> NewAccount) (with owner signature verified).
+    /// mapping(address owner => NewAccount) (with owner signature verified).
     #[account(init_if_needed, payer = signer, space = 8 + 8)]
     pub new_account: Account<'info, NewAccount>,
     /// solidity

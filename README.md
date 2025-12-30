@@ -9,6 +9,9 @@ anchor init <project-name>
 
 anchor build
 
+# sync Anchor.toml（only update Anchor.toml，not origin code）
+anchor keys sync
+
 anchor deploy
 
 anchor test

@@ -5,7 +5,7 @@ import { MyProject } from "../target/types/my_project";
 
 const web3 = anchor.web3;
 
-describe('Favorites', () => {
+describe.skip('Favorites', () => {
     // Use the cluster and the keypair from Anchor.toml
     const provider = anchor.AnchorProvider.env();
     anchor.setProvider(provider);

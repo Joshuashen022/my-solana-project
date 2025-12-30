@@ -6,8 +6,8 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-my_project = "9AEX5r55JQxpqHYmzH9RnQV9rerXvJDDc5EeRhaymak3"
-lever = "8iKpB6eySsE4dyCtgNcGvKbUpEnRbwpmZTYYkTZTATAa"
+lever = "3ymUyCj3Mf6atxxUwCY8CKDfaTyQ62Rz7CVSkdRy9APh"
+my_project = "GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR"
 
 [registry]
 url = "https://api.apr.dev"
@@ -19,6 +19,13 @@ wallet = ".config/id.json"
 [scripts]
 test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 \"tests/**/*.ts\""
 
+[test]
+startup_wait = 5000
+shutdown_wait = 2000
+upgradeable = false
+
 [test.validator]
-# 启用程序日志
+bind_address = "0.0.0.0"
 url = "http://127.0.0.1:8899"
+ledger = ".anchor/test-ledger"
+rpc_port = 8899

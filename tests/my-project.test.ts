@@ -1,7 +1,7 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program, AnchorError } from "@coral-xyz/anchor";
 import { MyProject } from "../target/types/my_project";
-import { Keypair, PublicKey } from "@solana/web3.js";
+import { Keypair,LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { assert, expect } from "chai";
 import BN from "bn.js";
 
@@ -9,7 +9,7 @@ describe("my-project", () => {
   // Configure the client to use the local cluster.
   anchor.setProvider(anchor.AnchorProvider.env());
 
-  const program2 = anchor.workspace.MyProject as Program<MyProject>;
+  const program = anchor.workspace.MyProject as Program<MyProject>;
   const provider = anchor.getProvider();
   const newAccountKp = Keypair.generate();
   const origin = 42;
@@ -18,8 +18,7 @@ describe("my-project", () => {
     // Add your test here.
     // const newAccountKp = new
     const data = new BN(origin);
-    const signature = await program2
-        .methods
+    await program.methods
         .initialize(data)
         .accounts({
             newAccount: newAccountKp.publicKey, // 指定地址，这个地址还不存在！
@@ -27,14 +26,27 @@ describe("my-project", () => {
         })
         .signers([newAccountKp])// 需要新账户的签名授权创建
         .rpc();// ← 这里钱包会自动签名交易
-        const currentData = await program2.account.newAccount.fetch(newAccountKp.publicKey);
-
-      expect(Number(currentData.data)).to.equals(origin);
+    
+    const accountInfo = await program.provider.connection.getAccountInfo(newAccountKp.publicKey);
+    // console.log("✓ accountInfo:", JSON.stringify(accountInfo, null, 2));
+    // ✓ accountInfo: {
+    //     "data": {
+    //       "type": "Buffer",
+    //       "data": [
+    //          176,95,4,118,91,177,125,232, // first 8 of Sha256 hash of account:NewAccount
+    //          42,0,0,0,0,0,0,0,] //uint 64 in Little-Endian
+    //     },
+    //     "executable": false,
+    //     "lamports": 1002240,
+    //     "owner": "GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR",
+    //     "rentEpoch": 18446744073709552000,
+    //     "space": 16
+    //   }
+    expect(Number(accountInfo.data[8])).to.equals(origin);
   });
 
   it("Is increase!", async () => {
-      await program2
-          .methods
+    await program.methods
           .increment()
           .accounts({
                 newAccount: newAccountKp.publicKey, // 这个地址已经存在！
@@ -42,7 +54,7 @@ describe("my-project", () => {
             })
           // 不需要 .signers([newAccountKp])
             .rpc();
-        const currentData2 = await program2.account.newAccount.fetch(newAccountKp.publicKey);
+        const currentData2 = await program.account.newAccount.fetch(newAccountKp.publicKey);
         expect(Number(currentData2.data)).to.equals(origin + 1);
   });
 
@@ -50,7 +62,7 @@ describe("my-project", () => {
         // Add your test here.
         // const newAccountKp = new
         const data = new BN(origin);
-        await program2
+        await program
             .methods
             .initialize(data)
             .accounts({
@@ -59,7 +71,7 @@ describe("my-project", () => {
             })
             .signers([newAccountKp])
             .rpc();
-        const currentData = await program2.account.newAccount.fetch(newAccountKp.publicKey);
+        const currentData = await program.account.newAccount.fetch(newAccountKp.publicKey);
 
         expect(Number(currentData.data)).to.equals(origin);
     });
@@ -70,7 +82,7 @@ describe("my-project", () => {
         const random = Keypair.generate();
         const data = new BN(origin);
         try {
-            await program2
+            await program
                 .methods
                 .initialize(data)
                 .accounts({
@@ -93,7 +105,7 @@ describe("my-project", () => {
     const street = "Main";
     const city = "NY";
     const newAccountKp = Keypair.generate();
-    const tx = await program2
+    const tx = await program
         .methods
         .createAddressInfo(name, houseNumber, street, city)
         .accounts({
@@ -114,7 +126,7 @@ describe("my-project", () => {
         const city = "NY";
         const newAccountKp = Keypair.generate();
 
-        await program2
+        await program
             .methods
             .checkAddressInfo(name, houseNumber, street, city)
             .accounts({
@@ -127,7 +139,7 @@ describe("my-project", () => {
         try {
             const keypair = Keypair.generate();
 
-            await program2
+            await program
                 .methods
                 .checkAddressInfo("ss", 0, street, city)
                 .accounts({
@@ -160,13 +172,14 @@ describe("my-project", () => {
       await provider.connection.confirmTransaction( {signature, blockhash, lastValidBlockHeight }, 'confirmed');
 
       // Derive the PDA for the user's account.
+      // see it as create2, we can calculate the pda before creating it
       const [userAccountAddress] = PublicKey
           .findProgramAddressSync(
               [Buffer.from('USER'), user.publicKey.toBuffer()],
-              program2.programId
+              program.programId
           );
       
-      const signature2 = await program2
+      const signature2 = await program
             .methods
             .createUser(name)
             // .accounts({
@@ -184,7 +197,7 @@ describe("my-project", () => {
           // console.log("logs", txInfo.meta.logMessages)
           expect(txInfo.meta.logMessages).to.contain("Program log: Create new user")
       }
-      const dataFromPda = await program2.account.userState.fetch(userAccountAddress);
+      const dataFromPda = await program.account.userState.fetch(userAccountAddress);
       expect(dataFromPda.name).equals(name)
     });
 
@@ -195,10 +208,10 @@ describe("my-project", () => {
         // Use much shorter strings to reduce compute unit consumption
         const testString = "Hello, Solana BLAKE3!";
         const clientHash = computeBlake3Hash(Buffer.from(testString));
-        console.log("Client hash:", clientHash);
+        // console.log("Client hash:", clientHash);
 
         const data = Buffer.from(testString);
-        const simulation = await program2
+        const simulation = await program
             .methods
             .computeHashOnly(data)
             .accounts({
@@ -216,7 +229,7 @@ describe("my-project", () => {
         );
         
         assert.exists(hashLog, "Hash should be logged");
-        console.log("Hash log:", hashLog);
+        // console.log("Hash log:", hashLog);
         
         // 从日志中提取数组部分: "Program log: [164, 33, 213, 22, ...]"
         const arrayMatch = hashLog.match(/\[([\d,\s]+)\]/);
@@ -242,9 +255,56 @@ describe("my-project", () => {
             "Program hash should match client-side computation"
         );
         
-        console.log("✓ Hashes match! Verification successful.");
-        console.log("Program hash (hex):", programHash.toString("hex"));
-        console.log("Client hash (hex):", clientHashBuffer.toString("hex"));
+        // console.log("✓ Hashes match! Verification successful.");
+        // console.log("Program hash (hex):", programHash.toString("hex"));
+        // console.log("Client hash (hex):", clientHashBuffer.toString("hex"));
     });
+
+  it("rent_payer should work", async () => {
+    const fundAmount = new BN(LAMPORTS_PER_SOL);
+
+    const [rentVaultPDA] = PublicKey.findProgramAddressSync(
+        [Buffer.from('rent_vault')],
+        program.programId
+    );    	
+    // test 1
+    {
+        // 1 SOL
+        await program.methods
+            .initRentVault(fundAmount)
+            .accounts({
+                payer: anchor.getProvider().publicKey,
+            })
+            .rpc();
+
+        // Check rent vault balance
+        const accountInfo =
+            await program.provider.connection.getAccountInfo(rentVaultPDA);
+        assert(accountInfo.lamports === fundAmount.toNumber());
+        // console.log("✓ Rent vault info:", JSON.stringify(accountInfo, null, 2));
+    }
+		
+    // test 2
+    {
+        // Generate a new keypair for the new account
+        const newAccount = new Keypair();
+
+        await program.methods
+            .createNewAccount()
+            .accounts({
+                newAccount: newAccount.publicKey,
+            })
+            .signers([newAccount])
+            .rpc();
+
+        // Minimum balance for rent exemption for new account
+        const lamports = await provider.connection.getMinimumBalanceForRentExemption(0);
+
+        // Check that the account was created
+        const accountInfo = await provider.connection.getAccountInfo(newAccount.publicKey);
+        assert(accountInfo.lamports === lamports);
+        // console.log("✓ New account info:", JSON.stringify(accountInfo, null, 2));
+    }
+  })
 
 });

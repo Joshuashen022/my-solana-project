@@ -1,10 +1,21 @@
+mod data_account;
+mod dst_data;
 mod verify_ed25519;
+mod rent_payer;
+mod close_account;
+mod pda_account;
 
-use account_data::*;
-use anchor_lang::prelude::*;
+
 use close_account::*;
-use favorite::*;
+use pda_account::*;
+use rent_payer::*;
+use data_account::*;
+use dst_data::*;
+
+
+use anchor_lang::prelude::*;
 use solana_program::blake3;
+
 
 declare_id!("GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR");
 declare_program!(lever);
@@ -18,19 +29,10 @@ mod my_project {
     use super::*;
 
     pub fn initialize(ctx: Context<Initialize>, data: u64) -> Result<()> {
-        ctx.accounts.new_account.data = data;
-        msg!("Changed data to: {}!", data);
-        Ok(())
+        initialize_inner(ctx, data)
     }
     pub fn increment(ctx: Context<Increments>) -> Result<()> {
-        let program_id = ctx.program_id;
-        let signer_public_key = ctx.accounts.signer.key();
-        msg!(
-            "User {signer_public_key} call from {program_id}, to increase",
-        );
-
-        ctx.accounts.new_account.data = ctx.accounts.new_account.data.checked_add(1).unwrap();
-        Ok(())
+        increment_inner(ctx)
     }
     pub fn create_address_info(
         ctx: Context<CreateAddressInfo>,
@@ -92,23 +94,12 @@ mod my_project {
     }
 
     pub fn set_favorites(
-        context: Context<SetFavorites>,
+        ctx: Context<SetFavorites>,
         number: u64,
         color: String,
         hobbies: Vec<String>,
     ) -> Result<()> {
-        msg!("Greetings from {}", context.program_id);
-        let user_public_key = context.accounts.user.key();
-        msg!(
-            "User {user_public_key}'s favorite number is {number}, favorite color is: {color}, and their hobbies are {hobbies:?}",
-        );
-
-        context.accounts.favorites.set_inner(Favorites {
-            number,
-            color,
-            hobbies,
-        });
-        Ok(())
+        set_favorites_inner(ctx, number, color, hobbies)
     }
 
     // Read-only: Compute hash without storing (use with simulate)
@@ -143,181 +134,14 @@ mod my_project {
         
     //     Ok(())
     // }
-}
 
-pub mod account_data {
-    use anchor_lang::prelude::*;
-    pub const ANCHOR_DISCRIMINATOR_SIZE: usize = 8;
-
-    // see more at https://www.anchor-lang.com/docs/references/account-constraints
-    #[derive(Accounts)]
-    pub struct CreateAddressInfo<'info> {
-        #[account(mut)]
-        payer: Signer<'info>,
-
-        #[account(
-            init,
-            payer = payer,
-            space = ANCHOR_DISCRIMINATOR_SIZE + AddressInfo::INIT_SPACE,
-        )]
-        address_info: Account<'info, AddressInfo>,
-        system_program: Program<'info, System>,
+    pub fn init_rent_vault(ctx: Context<InitRentVault>, fund_lamports: u64) -> Result<()> {
+        init_rent_vault_inner(ctx, fund_lamports)
     }
 
-    pub fn create_address_info_inner(
-        ctx: Context<CreateAddressInfo>,
-        name: String,
-        house_number: u8,
-        street: String,
-        city: String,
-    ) -> Result<()> {
-        *ctx.accounts.address_info = AddressInfo {
-            name,
-            house_number,
-            street,
-            city,
-        };
-        Ok(())
+    pub fn create_new_account(ctx: Context<CreateNewAccount>) -> Result<()> {
+        create_new_account_inner(ctx)
     }
-
-    #[account]
-    #[derive(InitSpace)] // automatically calculate the space required for the struct
-    pub struct AddressInfo {
-        #[max_len(50)] // set a max length for the string
-        pub name: String, // 4 bytes + 50 bytes
-        pub house_number: u8, // 1 byte
-        #[max_len(50)]
-        pub street: String, // 4 bytes + 50 bytes
-        #[max_len(50)]
-        pub city: String, // 4 bytes + 50 bytes
-    }
-}
-
-pub mod close_account {
-    use anchor_lang::prelude::*;
-
-    #[account]
-    #[derive(InitSpace)] // automatically calculate the space required for the struct
-    pub struct UserState {
-        pub bump: u8,     // 1 byte
-        pub user: Pubkey, // 32 bytes
-        #[max_len(50)] // set a max length for the string
-        pub name: String, // 4 bytes + 50 bytes
-    }
-
-    #[derive(Accounts)]
-    pub struct CreateUserContext<'info> {
-        #[account(mut)]
-        pub user: Signer<'info>,
-
-        /// init: 创建新账户
-        ///
-        /// payer = user: 由 user 账户支付租金（rent）
-        ///
-        /// space = UserState::INIT_SPACE: 指定账户空间大小
-        ///
-        /// seeds: 定义 PDA（Program Derived Address）的种子：
-        ///
-        /// b"USER": 固定前缀
-        ///
-        /// user.key().as_ref(): 用户公钥作为动态种子
-        ///
-        /// bump: 自动寻找有效的 bump 值
-        #[account(
-            init,
-            payer = user,
-            space = UserState::INIT_SPACE,
-            seeds = [b"USER",user.key().as_ref()],
-            bump
-        )]
-        pub user_account: Account<'info, UserState>,
-        pub system_program: Program<'info, System>,
-    }
-
-    #[derive(Accounts)]
-    pub struct CloseUserContext<'info> {
-        #[account(mut)]
-        pub user: Signer<'info>,
-
-        /// solidity
-        /// see it as create2, we can calculate the pda before creating it
-        #[account(
-            mut,
-            seeds = [
-                b"USER",
-                user.key().as_ref(),
-            ],
-            bump = user_account.bump,
-            close = user, // close account and return lamports to user
-        )]
-        pub user_account: Account<'info, UserState>,
-    }
-}
-
-pub mod favorite{
-    use anchor_lang::prelude::*;
-    pub const ANCHOR_DISCRIMINATOR_SIZE: usize = 8;
-    // What we will put inside the Favorites PDA
-    #[account]
-    #[derive(InitSpace)]
-    pub struct Favorites {
-        pub number: u64,
-
-        #[max_len(50)]
-        pub color: String,
-
-        #[max_len(5, 50)]
-        pub hobbies: Vec<String>,
-    }
-    // When people call the set_favorites instruction, they will need to provide the accounts that will be modifed. This keeps Solana fast!
-    #[derive(Accounts)]
-    pub struct SetFavorites<'info> {
-        #[account(mut)]
-        pub user: Signer<'info>,
-
-        #[account(
-            init_if_needed,
-            payer = user,
-            space = ANCHOR_DISCRIMINATOR_SIZE + Favorites::INIT_SPACE,
-            seeds=[b"favorites", user.key().as_ref()],
-            bump
-        )]
-        pub favorites: Account<'info, Favorites>,
-
-        pub system_program: Program<'info, System>,
-    }
-}
-
-// https://docs.rs/anchor-lang/0.31.1/anchor_lang/attr.account.html
-#[derive(Accounts)]
-pub struct Initialize<'info> {
-    /// solidity
-    /// mapping(address owner => NewAccount) (with owner signature verified).
-    #[account(init_if_needed, payer = signer, space = 8 + 8)]
-    pub new_account: Account<'info, NewAccount>,
-    /// solidity
-    /// msg.sender signature verify.
-    #[account(mut)]
-    pub signer: Signer<'info>,
-    /// Solidity
-    /// MyContract newContract = new MyContract(42);
-    /// 需要 EVM 分配合约地址(pda in solana)和存储空间
-    pub system_program: Program<'info, System>,
-}
-
-#[derive(Accounts)]
-pub struct Increments<'info> {
-    #[account(mut)]
-    pub new_account: Account<'info, NewAccount>,
-    /// solidity
-    /// msg.sender signature verify.
-    #[account(mut)]
-    pub signer: Signer<'info>,
-}
-
-#[account]
-pub struct NewAccount {
-    data: u64,
 }
 
 #[error_code]

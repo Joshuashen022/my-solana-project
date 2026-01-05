@@ -1,6 +1,7 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program, AnchorError } from "@coral-xyz/anchor";
 import { MyProject } from "../target/types/my_project";
+import { Lever } from '../target/types/lever';
 import { Keypair,LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { assert, expect } from "chai";
 import BN from "bn.js";
@@ -9,6 +10,7 @@ describe("my-project", () => {
   // Configure the client to use the local cluster.
   anchor.setProvider(anchor.AnchorProvider.env());
 
+  const lever = anchor.workspace.Lever as Program<Lever>;
   const program = anchor.workspace.MyProject as Program<MyProject>;
   const provider = anchor.getProvider();
   const newAccountKp = Keypair.generate();
@@ -24,7 +26,9 @@ describe("my-project", () => {
             newAccount: newAccountKp.publicKey, // 指定地址，这个地址还不存在！
             // signer: anchor.getProvider().publicKey, // optional
         })
-        .signers([newAccountKp])// 需要新账户的签名授权创建
+        // additional proof, we have the right to update the data for `newAccountKp.publicKey`
+        // proof we have the right to update the data for `newAccountKp.publicKey`
+        .signers([newAccountKp])
         .rpc();// ← 这里钱包会自动签名交易
     
     const accountInfo = await program.provider.connection.getAccountInfo(newAccountKp.publicKey);
@@ -43,22 +47,23 @@ describe("my-project", () => {
     //     "space": 16
     //   }
     expect(Number(accountInfo.data[8])).to.equals(origin);
-  });
+    const accountData = await program.account.newAccount.fetch(newAccountKp.publicKey);
+    expect(Number(accountData.data)).to.equals(origin);
 
-  it("Is increase!", async () => {
-    await program.methods
-          .increment()
-          .accounts({
-                newAccount: newAccountKp.publicKey, // 这个地址已经存在！
-                signer: anchor.getProvider().publicKey,
-            })
-          // 不需要 .signers([newAccountKp])
-            .rpc();
-        const currentData2 = await program.account.newAccount.fetch(newAccountKp.publicKey);
-        expect(Number(currentData2.data)).to.equals(origin + 1);
-  });
+    {
+        await program.methods
+        .increment()
+        .accounts({
+              newAccount: newAccountKp.publicKey, // 这个地址已经存在！
+              signer: anchor.getProvider().publicKey,
+          })
+        // 不需要 .signers([newAccountKp])
+          .rpc();
+      const currentData2 = await program.account.newAccount.fetch(newAccountKp.publicKey);
+      expect(Number(currentData2.data)).to.equals(origin + 1);
+    }
 
-  it("re-initialized should work", async () => {
+    {
         // Add your test here.
         // const newAccountKp = new
         const data = new BN(origin);
@@ -74,9 +79,9 @@ describe("my-project", () => {
         const currentData = await program.account.newAccount.fetch(newAccountKp.publicKey);
 
         expect(Number(currentData.data)).to.equals(origin);
-    });
+    }
 
-  it("re-initialized different owner should filed", async () => {
+    {
         // Add your test here.
         // const newAccountKp = new
         const random = Keypair.generate();
@@ -94,8 +99,8 @@ describe("my-project", () => {
             const errorMessage = (error as Error).message;
             assert.isTrue(errorMessage.includes('unknown signer'));
         }
-
-    });
+    }
+  });
 
   it("create_address_info should work", async () => {
     // Add your test here.
@@ -105,19 +110,50 @@ describe("my-project", () => {
     const street = "Main";
     const city = "NY";
     const newAccountKp = Keypair.generate();
-    const tx = await program
+    await program
         .methods
         .createAddressInfo(name, houseNumber, street, city)
         .accounts({
           addressInfo: newAccountKp.publicKey,
           payer: anchor.getProvider().publicKey,
         })
-        .signers([newAccountKp])
+        .signers([newAccountKp])// proof we have the right to update the data for `newAccountKp.publicKey`
         .rpc();
-    // console.log("Your transaction signature", tx);
+    const accountData = await program.account.maxLengthData.fetch(newAccountKp.publicKey);
+    expect(accountData.name).equals(name);
+    expect(accountData.houseNumber).equals(houseNumber);
+    expect(accountData.street).equals(street);
+    expect(accountData.city).equals(city);  
+    const dataLength = await provider.connection.getAccountInfo(newAccountKp.publicKey).then(info => info.data.length);
+    const expectedDataLength = 8 // discriminator
+        + 4 + 10 // name String(10)
+        + 1 // houseNumber u8
+        + 4 + 10 // street String(10)
+        + 4 + 10 // city String(10)
+    expect(dataLength).equals(expectedDataLength);
+    
+    const name2 = "John22222222222";
+    const houseNumber2 = 100;
+    const street2 = "Main222222222";
+    const city2 = "NY222222222";
+    await program
+        .methods
+        .updateAddressInfo(name2, houseNumber2, street2, city2)
+        .accounts({
+          addressInfo: newAccountKp.publicKey,
+          payer: anchor.getProvider().publicKey,
+        })
+        .rpc();
+    const dataLength2 = await provider.connection.getAccountInfo(newAccountKp.publicKey).then(info => info.data.length);
+    const expectedDataLength2 = 8 // discriminator
+        + 4 + name2.length // name String(name2.length)
+        + 1 // houseNumber u8
+        + 4 + street2.length // street String(street2.length)
+        + 4 + city2.length // city String(city2.length)
+    expect(dataLength2).equals(expectedDataLength2);
   });
 
-  it("check_account should work", async () => {
+  it("error_handle should work", async () => {
         // Add your test here.
         // Use much shorter strings to reduce compute unit consumption
         const name = "John";
@@ -152,9 +188,9 @@ describe("my-project", () => {
         } catch (e) {
             assert.isTrue(e instanceof AnchorError);
         }
-    });
+  });
 
-  it("create & close user should work", async () => {
+  it("create & close pda_account should work", async () => {
       // Add your test here.
       // Use much shorter strings to reduce compute unit consumption
       const name = "John";
@@ -183,7 +219,7 @@ describe("my-project", () => {
             .methods
             .createUser(name)
             // .accounts({
-            //     user: user.publicKey,// 这个不再需要，因为user是provider的
+            //     user: user.publicKey,// optional, this is not needed, because user is provider's
             // })
             .signers([user])
             .rpc();
@@ -199,7 +235,27 @@ describe("my-project", () => {
       }
       const dataFromPda = await program.account.userState.fetch(userAccountAddress);
       expect(dataFromPda.name).equals(name)
-    });
+  });
+
+  it('Initialize the lever', async () => {
+    const powerAccount = new anchor.web3.Keypair();
+
+    await lever.methods
+        .initialize()
+        .accounts({
+            power: powerAccount.publicKey,
+            user: provider.wallet.publicKey,
+        })
+        .signers([powerAccount])
+        .rpc();
+
+    await program.methods
+        .pullLever('Chris')
+        .accounts({
+            power: powerAccount.publicKey
+        })
+        .rpc();
+  });
 
   it("compute_hash_only should work", async () => {
       // 动态导入 ES 模块
@@ -258,7 +314,7 @@ describe("my-project", () => {
         // console.log("✓ Hashes match! Verification successful.");
         // console.log("Program hash (hex):", programHash.toString("hex"));
         // console.log("Client hash (hex):", clientHashBuffer.toString("hex"));
-    });
+  });
 
   it("rent_payer should work", async () => {
     const fundAmount = new BN(LAMPORTS_PER_SOL);

@@ -4,11 +4,25 @@ import {
     getPublicKey, 
     sign, 
     verify,
-    utils 
+    utils ,
+    getPublicKeyAsync, 
+    signAsync, 
 } from '@noble/ed25519';
 
 export function computeBlake3Hash(data) {
     return blake3(data)
+}
+
+export async function getPublicKeyHelper(privateKey) {
+    return await getPublicKeyAsync(privateKey);
+}
+
+export async function signHelper(message, privateKey) {
+    return await signAsync(message, privateKey);
+}
+
+export async function verifyHelper(signature, message, publicKey) {
+    return await verifyAsync(signature, message, publicKey);
 }
 
 export async function ed25519Example() {

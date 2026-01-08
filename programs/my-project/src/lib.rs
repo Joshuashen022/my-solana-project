@@ -12,6 +12,8 @@ use data_account::*;
 use dst_data::*;
 use error_handle::*;
 use cpi_call::*;
+use verify_ed25519::*;
+
 
 use anchor_lang::prelude::*;
 use solana_program::blake3;
@@ -83,26 +85,11 @@ mod my_project {
         Ok(())
     }
 
-    // pub fn verify_signature(
-    //     ctx: Context<ComputeHashOnly>,
-    //     message: Vec<u8>,
-    //     signature: [u8; 64],
-    //     signer_pubkey: Pubkey,
-    // ) -> Result<()> {
-    //     // 方法 1: 直接在程序中验证
-    //     let is_valid = verify_ed25519(
-    //         &signature,
-    //         signer_pubkey.as_ref(),
-    //         &message,
-    //     )?;
-        
-    //     require!(is_valid, ErrorCode::InvalidSignature);
-        
-    //     msg!("Signature verified successfully!");
-    //     msg!("Signer: {}", signer_pubkey);
-        
-    //     Ok(())
-    // }
+    pub fn verify_signature(
+        ctx: Context<SecureAction>, data: u64
+    ) -> Result<()> {
+        verify_ed25519::process_secure_action(ctx, data)
+    }
 
     pub fn init_rent_vault(ctx: Context<InitRentVault>, fund_lamports: u64) -> Result<()> {
         init_rent_vault_inner(ctx, fund_lamports)

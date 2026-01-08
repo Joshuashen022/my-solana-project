@@ -48,5 +48,5 @@ pub struct Increments<'info> {
 
 #[account]
 pub struct NewAccount {
-    data: u64,
+    pub data: u64,
 }

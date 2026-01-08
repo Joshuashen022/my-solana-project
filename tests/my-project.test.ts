@@ -2,7 +2,7 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program, AnchorError } from "@coral-xyz/anchor";
 import { MyProject } from "../target/types/my_project";
 import { Lever } from '../target/types/lever';
-import { Keypair,LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
+import { Keypair,LAMPORTS_PER_SOL, PublicKey, Ed25519Program, Transaction } from "@solana/web3.js";
 import { assert, expect } from "chai";
 import BN from "bn.js";
 
@@ -248,6 +248,11 @@ describe("my-project", () => {
         })
         .signers([powerAccount])
         .rpc();
+    
+    console.log("powerStatus in program before pull lever", 
+        await program.account.powerStatus.fetch(powerAccount.publicKey)   
+    );
+    expect(await program.account.powerStatus.fetch(powerAccount.publicKey).then(data => data.isOn)).to.equal(false);
 
     await program.methods
         .pullLever('Chris')
@@ -255,6 +260,12 @@ describe("my-project", () => {
             power: powerAccount.publicKey
         })
         .rpc();
+
+    console.log("powerStatus in program after pull lever", 
+        // same as program.account.powerStatus.fetch(powerAccount.publicKey)
+        await lever.account.powerStatus.fetch(powerAccount.publicKey)
+    );
+    expect(await lever.account.powerStatus.fetch(powerAccount.publicKey).then(data => data.isOn)).to.equal(true);
   });
 
   it("compute_hash_only should work", async () => {
@@ -363,4 +374,64 @@ describe("my-project", () => {
     }
   })
 
+  it("verify_signature should work", async () => {
+     // Add your test here.
+     // Get the wallet's keypair
+     const { getPublicKeyHelper, signHelper } = await import("./helpers/hash.mjs");
+     const wallet = provider.wallet as anchor.Wallet;
+     const keypair = wallet.payer;
+     
+     // Extract private seed (first 32 bytes of the secret key)
+     const secretKey = keypair.secretKey;
+     const privateSeed = secretKey.slice(0, 32);
+     
+     // Generate public key from private seed
+     const publicKey = await getPublicKeyHelper(privateSeed);
+     
+     // Create message and sign it
+     const message = 'Hello, Ed25519!';
+     const messageBytes = new TextEncoder().encode(message);
+     const signature = await signHelper(messageBytes, privateSeed);
+     
+     // Create Ed25519 instruction (must be first in the transaction)
+     const ed25519Instruction = Ed25519Program.createInstructionWithPublicKey({
+         publicKey: publicKey,
+         message: messageBytes,
+         signature: signature,
+     });
+     
+     // Create transaction with Ed25519 instruction first, then verifySignature
+     const transaction = new Transaction();
+     transaction.add(ed25519Instruction);
+
+     
+     console.log("keypair:", newAccountKp.publicKey.toString());
+     console.log("SYSVAR_INSTRUCTIONS_PUBKEY:", anchor.web3.SYSVAR_INSTRUCTIONS_PUBKEY.toString());
+     console.log("provider.publicKey:", anchor.getProvider().publicKey);
+     // Add the program's verifySignature instruction
+     const verifySignatureIx = await program.methods
+         .verifySignature(new BN(100))
+         .accounts({
+             instructionsSysvar: anchor.web3.SYSVAR_INSTRUCTIONS_PUBKEY,
+             newAccount: newAccountKp.publicKey,
+             signer: anchor.getProvider().publicKey,
+         })
+         .instruction();
+     
+     transaction.add(verifySignatureIx);
+     
+     // Send and confirm the transaction
+     const signatureResult = await program.provider.sendAndConfirm(transaction, [newAccountKp]);
+
+    const { blockhash, lastValidBlockHeight } = await provider.connection.getLatestBlockhash();
+    await provider.connection.confirmTransaction( {signature: signatureResult, blockhash, lastValidBlockHeight }, 'confirmed');
+
+     const txInfo = await provider.connection.getParsedTransaction(signatureResult, {
+        commitment: "confirmed",
+        maxSupportedTransactionVersion: 0
+    });
+    console.log("txInfo:", txInfo);
+    assert.exists(signatureResult, "Transaction should succeed");
+    // console.log("Transaction Signature:", signatureResult);
+  });
 });

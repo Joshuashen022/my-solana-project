@@ -102,6 +102,4 @@ mod my_project {
 
 
 #[derive(Accounts)]
-pub struct ComputeHashOnly<'info> {
-    pub user: Signer<'info>,
-}
+pub struct ComputeHashOnly{}

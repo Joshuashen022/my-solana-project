@@ -9,10 +9,6 @@ skip-lint = false
 lever = "3ymUyCj3Mf6atxxUwCY8CKDfaTyQ62Rz7CVSkdRy9APh"
 my_project = "GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR"
 
-[path]
-my_project = "keys/my_project-keypair.json"
-lever = "keys/lever-keypair.json"
-
 [registry]
 url = "https://api.apr.dev"
 

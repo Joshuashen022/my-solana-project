@@ -17,6 +17,10 @@ describe("my-project", () => {
   const origin = 42;
 
   it("initialized should work", async () => {
+    
+    const accountInfoBeforeCreate = await program.provider.connection.getAccountInfo(newAccountKp.publicKey);
+    expect(accountInfoBeforeCreate).to.be.null;
+
     // Add your test here.
     // const newAccountKp = new
     const data = new BN(origin);
@@ -32,6 +36,7 @@ describe("my-project", () => {
         .rpc();// ← 这里钱包会自动签名交易
     
     const accountInfo = await program.provider.connection.getAccountInfo(newAccountKp.publicKey);
+    expect(accountInfo).to.not.be.null;
     // console.log("✓ accountInfo:", JSON.stringify(accountInfo, null, 2));
     // ✓ accountInfo: {
     //     "data": {
@@ -281,9 +286,7 @@ describe("my-project", () => {
         const simulation = await program
             .methods
             .computeHashOnly(data)
-            .accounts({
-                user: anchor.getProvider().publicKey,
-            })
+            .accounts({})
             .simulate();
         
         // 从 simulation 的 logs 中提取 hash

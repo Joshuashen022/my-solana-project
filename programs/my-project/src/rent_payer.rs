@@ -1,3 +1,4 @@
+// manually setting payer.
 use anchor_lang::prelude::*;
 use anchor_lang::system_program::{transfer, Transfer};
 use anchor_lang::system_program::{create_account, CreateAccount};
@@ -21,6 +22,7 @@ pub struct InitRentVault<'info> {
 // Payer (user) -> Rent Vault (PDA)
 // When lamports are transferred to a new address (without and existing account),
 // An account owned by the system program is created by default
+// as long as `fund_lamports` is greater than the minimum balance for rent exemption.
 pub fn init_rent_vault_inner(ctx: Context<InitRentVault>, fund_lamports: u64) -> Result<()> {
     transfer(
         CpiContext::new(

@@ -1,7 +1,8 @@
 use anchor_lang::prelude::*;
 use anchor_lang::solana_program::sysvar::instructions::load_instruction_at_checked;
-use solana_program::ed25519_program::ID;
+// use anchor_lang::solana_program;
 use crate::data_account::NewAccount;
+use solana_sdk_ids::ed25519_program;
 
 pub fn process_secure_action(ctx: Context<SecureAction>, data: u64) -> Result<()> {
     // 1. Get the instruction at index 0 (the Ed25519 check)
@@ -12,7 +13,7 @@ pub fn process_secure_action(ctx: Context<SecureAction>, data: u64) -> Result<()
 
     // 2. Verify it's actually the Ed25519 program
     require!(
-        ed25519_ix.program_id.as_array() == &ID.to_bytes(),
+        ed25519_ix.program_id.as_array() == &ed25519_program::ID.to_bytes(),
         ErrorCode::InvalidProgramId
     );
 

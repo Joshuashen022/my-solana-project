@@ -8,6 +8,7 @@ skip-lint = false
 [programs.localnet]
 lever = "3ymUyCj3Mf6atxxUwCY8CKDfaTyQ62Rz7CVSkdRy9APh"
 my_project = "GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR"
+token = "9REyHEafQhtTs4ePs1XRNVmeat7y5yyucUS45Ev1pqKp"
 
 [registry]
 url = "https://api.apr.dev"
@@ -26,6 +27,9 @@ upgradeable = false
 
 [test.validator]
 bind_address = "0.0.0.0"
-url = "http://127.0.0.1:8899"
+url = "https://api.mainnet-beta.solana.com"
 ledger = ".anchor/test-ledger"
 rpc_port = 8899
+
+[[test.validator.clone]]
+address = "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"

@@ -11,17 +11,17 @@ use {
 #[derive(Accounts)]
 pub struct BurnToken<'info>{
     #[account(mut)]
-    pub user: Signer<'info>,// signature is needed
-
-    #[account(mut)]
-    pub mint_account:Account<'info, Mint>,
+    pub from: Signer<'info>,// signature is needed
 
     #[account(
         mut,
         associated_token::mint = mint_account,
-        associated_token::authority = user,
+        associated_token::authority = from,
     )]
     pub associated_token_account: Account<'info, TokenAccount>,
+
+    #[account(mut)]
+    pub mint_account:Account<'info, Mint>,
 
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
@@ -44,7 +44,7 @@ pub fn burn_token_inner(ctx: Context<BurnToken>, amount: u64) -> Result<()> {
             Burn {
                 mint: ctx.accounts.mint_account.to_account_info(),
                 from: ctx.accounts.associated_token_account.to_account_info(),
-                authority: ctx.accounts.user.to_account_info(),
+                authority: ctx.accounts.from.to_account_info(),
             },
         ),
         amount, 

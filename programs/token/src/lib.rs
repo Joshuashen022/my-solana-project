@@ -1,10 +1,12 @@
 mod create;
 mod mint;
 mod burn;
+mod transfer;
 
 use create::*;
 use mint::*;
 use burn::*;
+use transfer::*;
 declare_id!("9REyHEafQhtTs4ePs1XRNVmeat7y5yyucUS45Ev1pqKp");
 
 use anchor_lang::prelude::*;
@@ -30,5 +32,13 @@ pub mod create_token {
 
     pub fn burn_token(ctx: Context<BurnToken>, amount: u64) -> Result<()> {
         burn_token_inner(ctx, amount)
+    }
+
+    pub fn transfer_tokens(ctx: Context<TransferTokens>, amount: u64, decimals: Option<u8>) -> Result<()> {
+        if let Some(decimals) = decimals {
+            transfer_tokens_checked_inner(ctx, amount, decimals)
+        } else {
+            transfer_tokens_inner(ctx, amount)
+        }
     }
 }

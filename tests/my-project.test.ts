@@ -223,9 +223,10 @@ describe("my-project", () => {
       const signature2 = await program
             .methods
             .createUser(name)
-            // .accounts({
-            //     user: user.publicKey,// optional, this is not needed, because user is provider's
-            // })
+            .accounts({
+                user: user.publicKey,// optional, this is not needed, because user is provider's
+                userAccount: userAccountAddress, //optional
+            })
             .signers([user])
             .rpc();
       {

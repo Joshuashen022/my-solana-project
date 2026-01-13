@@ -8,21 +8,21 @@ use {
 
 #[derive(Accounts)]
 pub struct MintToken<'info>{
-    pub recipient: SystemAccount<'info>,
+    pub to: SystemAccount<'info>,
+
+    #[account(
+        init_if_needed,
+        payer = mint_authority,
+        associated_token::mint = mint_account,
+        associated_token::authority = to,
+    )]
+    pub associated_token_account: Account<'info, TokenAccount>,
 
     #[account(mut)]
     pub mint_authority: Signer<'info>,
 
     #[account(mut)]
     pub mint_account:Account<'info, Mint>,
-
-    #[account(
-        init_if_needed,
-        payer = mint_authority,
-        associated_token::mint = mint_account,
-        associated_token::authority = recipient,
-    )]
-    pub associated_token_account: Account<'info, TokenAccount>,
 
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,

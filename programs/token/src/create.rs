@@ -60,12 +60,10 @@ pub fn create_token_inner(
 #[derive(Accounts)]
 #[instruction(_token_decimals: u8)]
 pub struct CreateToken<'info> {
-    // sender & rent payer
-    #[account(mut)]
-    pub payer: Signer<'info>,
     // 在 Anchor 中，如果你使用 UncheckedAccount，必须在它上方写一行以 /// CHECK: 开头的注释。
     // 这是 Anchor 的强制规范，目的是提醒开发者：“我知道这个账户没经过类型检查，
     // 但我已经手动通过 seeds 验证了它的安全性”。
+    // metadata account store the token metadata: name, symbol, uri (display info)
     /// CHECK: Validate address by deriving pda
     #[account(
         mut,
@@ -77,6 +75,9 @@ pub struct CreateToken<'info> {
     )]
     pub metadata_account: UncheckedAccount<'info>,
     // Create new mint account
+    // mint account store the token metadata
+    // mint_account store the token supply: critical data
+    // this might be better set as PDA.
     #[account(
         // 创建新的 Mint 账户
         //1.调用系统程序创建账户。
@@ -87,9 +88,12 @@ pub struct CreateToken<'info> {
         payer = payer,
         mint::decimals = _token_decimals,
         // 将 Payer 设为该代币的管理员，只有他能铸造（Mint）这个代币
-        mint::authority = payer.key(),
+        mint::authority = payer.key(), // owner = msg.sender
     )]
     pub mint_account: Account<'info, Mint>,
+    
+    #[account(mut)]
+    pub payer: Signer<'info>,
     
     // Helper Programs
     // Solana 上的操作通常涉及多个底层程序，必须在结构体中声明：

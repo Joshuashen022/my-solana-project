@@ -12,7 +12,7 @@ const secretKey = process.env.SOLANA_SECRET_KEY || "";
 async function main() {
   // 连接到本地验证器
   const connection = new Connection("http://localhost:8899", "confirmed");
-  const decodedSecretKey = new Uint8Array(Buffer.from(secretKey, 'hex'));
+  const decodedSecretKey = new Uint8Array(Buffer.from(secretKey, "hex"));
   const keypair = Keypair.fromSecretKey(decodedSecretKey);
   // 使用默认钱包或自定义钱包
   const wallet = new anchor.Wallet(keypair);
@@ -22,10 +22,10 @@ async function main() {
 
   // 程序ID - 从Anchor.toml或部署输出中获取
   const PROGRAM_ID = new PublicKey("GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR");
-  
+
   // 加载IDL
   const idl = await Program.fetchIdl(PROGRAM_ID, provider);
-  
+
   if (!idl) {
     throw new Error("无法获取IDL，请确保程序已部署");
   }
@@ -59,7 +59,6 @@ async function main() {
     const accountData = await program.account.newAccount.fetch(newAccount);
     console.log("账户数据:");
     console.log("  存储的值:", accountData.data.toString());
-
   } catch (error: any) {
     console.error("交易失败:", error.message);
     if (error.logs) {

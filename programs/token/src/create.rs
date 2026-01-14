@@ -91,10 +91,10 @@ pub struct CreateToken<'info> {
         mint::authority = payer.key(), // owner = msg.sender
     )]
     pub mint_account: Account<'info, Mint>,
-    
+
     #[account(mut)]
     pub payer: Signer<'info>,
-    
+
     // Helper Programs
     // Solana 上的操作通常涉及多个底层程序，必须在结构体中声明：
     pub token_metadata_program: Program<'info, Metadata>,

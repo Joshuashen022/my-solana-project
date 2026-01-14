@@ -6,10 +6,7 @@ use solana_sdk_ids::ed25519_program;
 
 pub fn process_secure_action(ctx: Context<SecureAction>, data: u64) -> Result<()> {
     // 1. Get the instruction at index 0 (the Ed25519 check)
-    let ed25519_ix = load_instruction_at_checked(
-        0, 
-        &ctx.accounts.instructions_sysvar
-    )?;
+    let ed25519_ix = load_instruction_at_checked(0, &ctx.accounts.instructions_sysvar)?;
 
     // 2. Verify it's actually the Ed25519 program
     require!(
@@ -17,7 +14,7 @@ pub fn process_secure_action(ctx: Context<SecureAction>, data: u64) -> Result<()
         ErrorCode::InvalidProgramId
     );
 
-    // 3. Inspect ed25519_ix.data to ensure the message signed 
+    // 3. Inspect ed25519_ix.data to ensure the message signed
     ctx.accounts.new_account.data = data;
     msg!("Changed data to: {}!", data);
     Ok(())

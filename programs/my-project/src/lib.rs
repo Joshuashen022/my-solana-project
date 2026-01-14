@@ -1,26 +1,23 @@
+mod cpi_call;
 mod data_account;
 mod dst_data;
-mod verify_ed25519;
-mod rent_payer;
-mod pda_account;
 mod error_handle;
-mod cpi_call;
+mod pda_account;
 mod program_data;
+mod rent_payer;
+mod verify_ed25519;
 
-
-use pda_account::*;
-use rent_payer::*;
+use cpi_call::*;
 use data_account::*;
 use dst_data::*;
 use error_handle::*;
-use cpi_call::*;
-use verify_ed25519::*;
+use pda_account::*;
 use program_data::*;
-
+use rent_payer::*;
+use verify_ed25519::*;
 
 use anchor_lang::prelude::*;
 use solana_program::blake3;
-
 
 declare_id!("GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR");
 
@@ -88,9 +85,7 @@ mod my_project {
         Ok(())
     }
 
-    pub fn verify_signature(
-        ctx: Context<SecureAction>, data: u64
-    ) -> Result<()> {
+    pub fn verify_signature(ctx: Context<SecureAction>, data: u64) -> Result<()> {
         verify_ed25519::process_secure_action(ctx, data)
     }
 
@@ -102,11 +97,13 @@ mod my_project {
         create_new_account_inner(ctx)
     }
 
-    pub fn initialize_program_data(ctx: Context<InitializeProgramData>, admin: Pubkey) -> Result<()> {
+    pub fn initialize_program_data(
+        ctx: Context<InitializeProgramData>,
+        admin: Pubkey,
+    ) -> Result<()> {
         initialize_program_data_inner(ctx, admin)
     }
 }
 
-
 #[derive(Accounts)]
-pub struct ComputeHashOnly{}
+pub struct ComputeHashOnly {}

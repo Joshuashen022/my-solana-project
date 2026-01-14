@@ -4,22 +4,22 @@ import { MyProject } from "../target/types/my_project";
 
 // Method 1: Simulate transaction (free, no on-chain storage)
 async function getHashOffChain(program: Program<MyProject>, data: Buffer) {
-    const dummyKeypair = anchor.web3.Keypair.generate();
+  const dummyKeypair = anchor.web3.Keypair.generate();
 
-    // Simulate the transaction without actually sending it
-    const tx = await program.methods
-        .computeHashOnly(data)
-        .accounts({
-            user: dummyKeypair.publicKey,
-        })
-        .simulate();
+  // Simulate the transaction without actually sending it
+  const tx = await program.methods
+    .computeHashOnly(data)
+    .accounts({
+      user: dummyKeypair.publicKey,
+    })
+    .simulate();
 
-    // Parse the hash from logs
-    // The program will emit: "Hash: [32 bytes]"
-    const logs = tx.events || [];
-    console.log("Simulated - Hash computed off-chain:", logs);
+  // Parse the hash from logs
+  // The program will emit: "Hash: [32 bytes]"
+  const logs = tx.events || [];
+  console.log("Simulated - Hash computed off-chain:", logs);
 
-    return logs;
+  return logs;
 }
 
 // Method 2: Fetch stored hash from account (if previously stored)
@@ -49,23 +49,23 @@ async function getHashOffChain(program: Program<MyProject>, data: Buffer) {
 
 // Example usage
 async function example() {
-    const provider = anchor.AnchorProvider.env();
-    anchor.setProvider(provider);
+  const provider = anchor.AnchorProvider.env();
+  anchor.setProvider(provider);
 
-    const program = anchor.workspace.Blake3HashProgram as Program<MyProject>;
-    const data = Buffer.from("Hello, Solana!");
+  const program = anchor.workspace.Blake3HashProgram as Program<MyProject>;
+  const data = Buffer.from("Hello, Solana!");
 
-    // Option 1: Simulate (free, uses program logic)
-    console.log("=== Simulated Transaction ===");
-    await getHashOffChain(program, data);
+  // Option 1: Simulate (free, uses program logic)
+  console.log("=== Simulated Transaction ===");
+  await getHashOffChain(program, data);
 
-    // Option 2: Fetch from stored account (requires prior storage)
-    // const hashAccountPDA = ...; // Your PDA address
-    // await getStoredHash(program, hashAccountPDA);
+  // Option 2: Fetch from stored account (requires prior storage)
+  // const hashAccountPDA = ...; // Your PDA address
+  // await getStoredHash(program, hashAccountPDA);
 
-    // // Option 3: Client-side (fastest, no RPC call)
-    // console.log("\n=== Client-Side Computation ===");
-    // await getHashClientSide(data);
+  // // Option 3: Client-side (fastest, no RPC call)
+  // console.log("\n=== Client-Side Computation ===");
+  // await getHashClientSide(data);
 }
 
 example();

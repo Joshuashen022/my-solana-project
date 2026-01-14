@@ -1,8 +1,7 @@
 // manually setting payer.
 use anchor_lang::prelude::*;
-use anchor_lang::system_program::{transfer, Transfer};
 use anchor_lang::system_program::{create_account, CreateAccount};
-
+use anchor_lang::system_program::{transfer, Transfer};
 
 #[derive(Accounts)]
 pub struct InitRentVault<'info> {
@@ -31,7 +30,7 @@ pub fn init_rent_vault_inner(ctx: Context<InitRentVault>, fund_lamports: u64) ->
                 from: ctx.accounts.payer.to_account_info(),
                 // also create rent vault account (because it is not existing)
                 to: ctx.accounts.rent_vault.to_account_info(),
-            }, 
+            },
         ),
         fund_lamports,
     )?;

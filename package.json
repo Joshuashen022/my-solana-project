@@ -1,8 +1,10 @@
 {
   "license": "ISC",
   "scripts": {
-    "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
-    "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check"
+    "fmt": "prettier --write \"**/*.{ts,js,json}\"",
+    "fmt:check": "prettier --check \"**/*.{ts,js,json}\"",
+    "lint:fix": "prettier --write \"**/*.{ts,js}\"",
+    "lint": "prettier --check \"**/*.{ts,js}\""
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.32.1",

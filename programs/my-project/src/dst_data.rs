@@ -50,7 +50,7 @@ pub struct CreateAddressInfo<'info> {
 // `PublicKey`(signer) and `MaxLengthData`(type) decide the right address to update
 // if they are same from the previous create, we can update the data.
 #[derive(Accounts)]
-#[instruction(name: String, house_number: u8, street: String, city: String)] 
+#[instruction(name: String, house_number: u8, street: String, city: String)]
 pub struct UpdateAddressInfo<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
@@ -66,10 +66,9 @@ pub struct UpdateAddressInfo<'info> {
         realloc::zero = false,     // 设为 false 表示我们不打算将新内存全部抹零，而是直接覆盖
     )]
     pub address_info: Account<'info, MaxLengthData>,
-    
+
     pub system_program: Program<'info, System>,
 }
-
 
 #[account]
 #[derive(InitSpace)] // automatically calculate the space required for the struct

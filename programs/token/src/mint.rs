@@ -7,7 +7,7 @@ use {
 };
 
 #[derive(Accounts)]
-pub struct MintToken<'info>{
+pub struct MintToken<'info> {
     pub to: SystemAccount<'info>,
 
     #[account(
@@ -22,7 +22,7 @@ pub struct MintToken<'info>{
     pub mint_authority: Signer<'info>,
 
     #[account(mut)]
-    pub mint_account:Account<'info, Mint>,
+    pub mint_account: Account<'info, Mint>,
 
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
@@ -46,8 +46,8 @@ pub fn mint_token_inner(ctx: Context<MintToken>, amount: u64) -> Result<()> {
                 to: ctx.accounts.associated_token_account.to_account_info(),
                 authority: ctx.accounts.mint_authority.to_account_info(),
             },
-        ), 
-        amount, 
+        ),
+        amount,
     )?;
 
     msg!("Token minted successfully.");

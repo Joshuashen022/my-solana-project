@@ -1,11 +1,11 @@
+mod burn;
 mod create;
 mod mint;
-mod burn;
 mod transfer;
 
+use burn::*;
 use create::*;
 use mint::*;
-use burn::*;
 use transfer::*;
 declare_id!("9REyHEafQhtTs4ePs1XRNVmeat7y5yyucUS45Ev1pqKp");
 
@@ -34,7 +34,11 @@ pub mod create_token {
         burn_token_inner(ctx, amount)
     }
 
-    pub fn transfer_tokens(ctx: Context<TransferTokens>, amount: u64, decimals: Option<u8>) -> Result<()> {
+    pub fn transfer_tokens(
+        ctx: Context<TransferTokens>,
+        amount: u64,
+        decimals: Option<u8>,
+    ) -> Result<()> {
         if let Some(decimals) = decimals {
             transfer_tokens_checked_inner(ctx, amount, decimals)
         } else {

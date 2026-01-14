@@ -1,4 +1,3 @@
-
 // PDA Account
 // 标准的 Ed25519 公钥必须落在椭圆曲线上。但是，PDA 绝对不能有私钥，这意味着它必须落在曲线之外。
 
@@ -13,7 +12,6 @@
 // 使用 Bump：程序会引入一个 bump（初始值为 255），将其加入哈希。如果结果仍在曲线上，就尝试 254，以此类推，直到找到第一个不在曲线上的值。
 
 use anchor_lang::prelude::*;
-
 
 pub fn create_user_inner(ctx: Context<CreateUserContext>, name: String) -> Result<()> {
     msg!("Create new user");
@@ -77,7 +75,6 @@ pub struct CloseUserContext<'info> {
     )]
     pub user_account: Account<'info, UserState>,
 }
-
 
 #[account]
 #[derive(InitSpace)] // automatically calculate the space required for the struct

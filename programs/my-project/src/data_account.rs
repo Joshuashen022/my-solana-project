@@ -34,7 +34,6 @@ pub struct Initialize<'info> {
     pub system_program: Program<'info, System>,
 }
 
-
 pub fn initialize_inner(ctx: Context<Initialize>, data: u64) -> Result<()> {
     ctx.accounts.new_account.data = data;
     msg!("Changed data to: {}!", data);
@@ -43,13 +42,10 @@ pub fn initialize_inner(ctx: Context<Initialize>, data: u64) -> Result<()> {
     Ok(())
 }
 
-
 pub fn increment_inner(ctx: Context<Increments>) -> Result<()> {
     let program_id = ctx.program_id;
     let signer_public_key = ctx.accounts.signer.key();
-    msg!(
-        "User {signer_public_key} call from {program_id}, to increase",
-    );
+    msg!("User {signer_public_key} call from {program_id}, to increase",);
 
     ctx.accounts.new_account.data = ctx.accounts.new_account.data.checked_add(1).unwrap();
     Ok(())

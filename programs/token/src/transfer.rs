@@ -10,7 +10,7 @@ use {
 pub struct TransferTokens<'info> {
     #[account(mut)]
     pub sender: Signer<'info>,
-    
+
     pub to: SystemAccount<'info>,
 
     #[account(mut)]
@@ -22,7 +22,7 @@ pub struct TransferTokens<'info> {
         associated_token::authority = sender,
     )]
     pub sender_token_account: Account<'info, TokenAccount>,
-    
+
     #[account(
         init_if_needed,
         payer = sender,
@@ -37,7 +37,6 @@ pub struct TransferTokens<'info> {
 }
 
 pub fn transfer_tokens_inner(ctx: Context<TransferTokens>, amount: u64) -> Result<()> {
-    
     msg!("Transferring tokens without decimals...");
     msg!(
         "Mint: {}",
@@ -47,10 +46,7 @@ pub fn transfer_tokens_inner(ctx: Context<TransferTokens>, amount: u64) -> Resul
         "From Token Address: {}",
         &ctx.accounts.sender_token_account.key()
     );
-    msg!(
-        "To Token Address: {}",
-        &ctx.accounts.to_token_account.key()
-    );
+    msg!("To Token Address: {}", &ctx.accounts.to_token_account.key());
 
     // Invoke the transfer instruction on the token program
     transfer(
@@ -70,8 +66,11 @@ pub fn transfer_tokens_inner(ctx: Context<TransferTokens>, amount: u64) -> Resul
     Ok(())
 }
 
-pub fn transfer_tokens_checked_inner(ctx: Context<TransferTokens>, amount: u64, decimals: u8) -> Result<()> {
-    
+pub fn transfer_tokens_checked_inner(
+    ctx: Context<TransferTokens>,
+    amount: u64,
+    decimals: u8,
+) -> Result<()> {
     msg!("Transferring tokens with decimals...");
     msg!(
         "Mint: {}",
@@ -81,10 +80,7 @@ pub fn transfer_tokens_checked_inner(ctx: Context<TransferTokens>, amount: u64, 
         "From Token Address: {}",
         &ctx.accounts.sender_token_account.key()
     );
-    msg!(
-        "To Token Address: {}",
-        &ctx.accounts.to_token_account.key()
-    );
+    msg!("To Token Address: {}", &ctx.accounts.to_token_account.key());
 
     // Invoke the transfer instruction on the token program
     transfer_checked(
@@ -105,4 +101,3 @@ pub fn transfer_tokens_checked_inner(ctx: Context<TransferTokens>, amount: u64, 
 
     Ok(())
 }
-

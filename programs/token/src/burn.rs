@@ -6,12 +6,12 @@ use {
     },
 };
 
-// 在 Solana SPL Token 标准中，销毁代币的 authority 必须是 代币持有者本人 
+// 在 Solana SPL Token 标准中，销毁代币的 authority 必须是 代币持有者本人
 //或者 获得授权的代理人 (Delegate)。
 #[derive(Accounts)]
-pub struct BurnToken<'info>{
+pub struct BurnToken<'info> {
     #[account(mut)]
-    pub from: Signer<'info>,// signature is needed
+    pub from: Signer<'info>, // signature is needed
 
     #[account(
         mut,
@@ -21,13 +21,12 @@ pub struct BurnToken<'info>{
     pub associated_token_account: Account<'info, TokenAccount>,
 
     #[account(mut)]
-    pub mint_account:Account<'info, Mint>,
+    pub mint_account: Account<'info, Mint>,
 
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
 }
-
 
 pub fn burn_token_inner(ctx: Context<BurnToken>, amount: u64) -> Result<()> {
     msg!("Burning tokens from associated token account...");
@@ -47,7 +46,7 @@ pub fn burn_token_inner(ctx: Context<BurnToken>, amount: u64) -> Result<()> {
                 authority: ctx.accounts.from.to_account_info(),
             },
         ),
-        amount, 
+        amount,
     )?;
 
     msg!("Token burned successfully.");

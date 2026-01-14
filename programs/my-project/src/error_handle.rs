@@ -10,7 +10,6 @@ pub enum MyError {
     ZeroValue2,
 }
 
-
 pub fn error_handle_inner(_street: String, _name: String, _house_number: u8) -> Result<()> {
     if &_street == "" {
         msg!("_street is empty");
@@ -20,11 +19,10 @@ pub fn error_handle_inner(_street: String, _name: String, _house_number: u8) -> 
         msg!("Name is empty");
         return err!(MyError::ZeroValue1);
     }
-    
+
     if &_house_number == &0 {
         msg!("house_number is empty");
         return err!(MyError::ZeroValue2);
     }
     return Ok(());
 }
-

@@ -12,7 +12,7 @@ const secretKey = process.env.SOLANA_SECRET_KEY || "";
 async function main() {
   // 连接到本地验证器
   const connection = new Connection("http://localhost:8899", "confirmed");
-  const decodedSecretKey = new Uint8Array(Buffer.from(secretKey, 'hex'));
+  const decodedSecretKey = new Uint8Array(Buffer.from(secretKey, "hex"));
   const keypair = Keypair.fromSecretKey(decodedSecretKey);
   // 使用默认钱包或自定义钱包
   const wallet = new anchor.Wallet(keypair);
@@ -22,10 +22,10 @@ async function main() {
 
   // 程序ID - 从Anchor.toml或部署输出中获取
   const PROGRAM_ID = new PublicKey("GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR");
-  
+
   // 加载IDL
   const idl = await Program.fetchIdl(PROGRAM_ID, provider);
-  
+
   if (!idl) {
     throw new Error("无法获取IDL，请确保程序已部署");
   }
@@ -38,19 +38,17 @@ async function main() {
 
   // 测试初始化
   const newAccount = new PublicKey("GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR");
-  
+
   const testString = "Hello, Solana BLAKE3!";
   const data = Buffer.from(testString);
   const simulation = await program.methods
     .computeHashOnly(data)
     .accounts({
-        user: newAccount,
+      user: newAccount,
     })
     .simulate();
 
-
   console.log("交易成功! 签名:", simulation);
-
 }
 
 // 运行脚本

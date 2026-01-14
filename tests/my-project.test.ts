@@ -434,8 +434,41 @@ describe("my-project", () => {
         commitment: "confirmed",
         maxSupportedTransactionVersion: 0
     });
-    console.log("txInfo:", txInfo);
+    // console.log("txInfo:", txInfo);
     assert.exists(signatureResult, "Transaction should succeed");
     // console.log("Transaction Signature:", signatureResult);
+  });
+
+  // this is test is not working in localnet,
+  // upgrade_authority_address is different from real network.
+  // todo:: simulate this test in real test net.
+  it.skip("initialize_program_data should work", async () => {
+    const [configPda] = PublicKey.findProgramAddressSync(
+        [Buffer.from("swap_v2"),  anchor.getProvider().publicKey.toBuffer()],
+        program.programId
+      );
+    
+      const [programDataAddress] = PublicKey.findProgramAddressSync(
+        [program.programId.toBuffer()],
+        new PublicKey("BPFLoaderUpgradeab1e11111111111111111111111")
+      );
+      console.log("Payer Address:",  anchor.getProvider().publicKey.toBase58());
+      const signatureResult = await program.methods
+        .initializeProgramData( anchor.getProvider().publicKey)
+        .accounts({
+          admin:  anchor.getProvider().publicKey,
+          swapV2Config: configPda,
+          programData: programDataAddress,
+        })
+        .rpc();
+  
+      const { blockhash, lastValidBlockHeight } = await provider.connection.getLatestBlockhash();
+      await provider.connection.confirmTransaction( {signature: signatureResult, blockhash, lastValidBlockHeight }, 'confirmed');
+  
+       const txInfo = await provider.connection.getParsedTransaction(signatureResult, {
+          commitment: "confirmed",
+          maxSupportedTransactionVersion: 0
+      });
+      console.log("txInfo:", txInfo);
   });
 });

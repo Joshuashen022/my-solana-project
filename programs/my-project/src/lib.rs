@@ -5,6 +5,8 @@ mod rent_payer;
 mod pda_account;
 mod error_handle;
 mod cpi_call;
+mod program_data;
+
 
 use pda_account::*;
 use rent_payer::*;
@@ -13,6 +15,7 @@ use dst_data::*;
 use error_handle::*;
 use cpi_call::*;
 use verify_ed25519::*;
+use program_data::*;
 
 
 use anchor_lang::prelude::*;
@@ -97,6 +100,10 @@ mod my_project {
 
     pub fn create_new_account(ctx: Context<CreateNewAccount>) -> Result<()> {
         create_new_account_inner(ctx)
+    }
+
+    pub fn initialize_program_data(ctx: Context<InitializeProgramData>, admin: Pubkey) -> Result<()> {
+        initialize_program_data_inner(ctx, admin)
     }
 }
 

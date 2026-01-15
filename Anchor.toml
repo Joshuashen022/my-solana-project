@@ -8,7 +8,7 @@ skip-lint = false
 [programs.localnet]
 lever = "3ymUyCj3Mf6atxxUwCY8CKDfaTyQ62Rz7CVSkdRy9APh"
 my_project = "GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR"
-swap-v2 = "5594uyd25SaSWj7ZXNGntpva6TD8gp6YWnJHw8gFWWbV"
+swap_v2 = "5594uyd25SaSWj7ZXNGntpva6TD8gp6YWnJHw8gFWWbV"
 token = "9REyHEafQhtTs4ePs1XRNVmeat7y5yyucUS45Ev1pqKp"
 
 [registry]

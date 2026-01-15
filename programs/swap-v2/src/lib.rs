@@ -1,7 +1,10 @@
 mod initialize;
+mod create_pool;
+// mod create_pool_example;
 
 use initialize::*;
-
+use create_pool::*;
+// use create_pool_example::*;
 use anchor_lang::prelude::*;
 
 declare_id!("5594uyd25SaSWj7ZXNGntpva6TD8gp6YWnJHw8gFWWbV");
@@ -16,5 +19,9 @@ pub mod swap_v2 {
 
     pub fn set_fee_recipient(ctx: Context<SetFeeRecipient>, fee_recipient: Pubkey) -> Result<()> {
         set_fee_recipient_inner(ctx, fee_recipient)
+    }
+
+    pub fn create_pool(ctx: Context<CreatePool>, token_name: String, token_symbol: String, token_uri: String) -> Result<()> {
+        create_pool_inner(ctx, token_name, token_symbol, token_uri)
     }
 }

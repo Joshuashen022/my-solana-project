@@ -1,0 +1,128 @@
+use {
+    anchor_lang::prelude::*,
+    anchor_spl::{
+        metadata::{
+            create_metadata_accounts_v3, mpl_token_metadata::types::DataV2,
+            CreateMetadataAccountsV3, Metadata,
+        },
+        token::{Mint, Token},   
+    },
+};
+
+pub fn create_pool_inner(
+    ctx: Context<CreatePool>,
+    token_name: String,
+    token_symbol: String,
+    token_uri: String,
+) -> Result<()> {
+    msg!("Creating metadata account...");
+    create_metadata_accounts_v3(
+        CpiContext::new(
+            ctx.accounts.token_metadata_program.to_account_info(),
+            CreateMetadataAccountsV3 {
+                metadata: ctx.accounts.metadata_account.to_account_info(),
+                mint: ctx.accounts.mint_account.to_account_info(),
+                mint_authority: ctx.accounts.payer.to_account_info(),
+                update_authority: ctx.accounts.payer.to_account_info(),
+                payer: ctx.accounts.payer.to_account_info(),
+                system_program: ctx.accounts.system_program.to_account_info(),
+                rent: ctx.accounts.rent.to_account_info(),
+            },
+        ),
+        DataV2 {
+            name: token_name,
+            symbol: token_symbol,
+            uri: token_uri,
+            seller_fee_basis_points: 0,
+            creators: None,
+            collection: None,
+            uses: None,
+        },
+        false, // Is mutable
+        true,  // Update authority is signer
+        None,  // Collection details
+    )?;
+    msg!("Metadata account created successfully.");
+    ctx.accounts.swap_pool.token_mint_a = ctx.accounts.token_mint_a.key();
+    ctx.accounts.swap_pool.token_mint_b = ctx.accounts.token_mint_b.key();
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct CreatePool<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+
+    // #[account(mut)]
+    pub token_mint_a: Account<'info, Mint>,
+
+    // #[account(mut)]
+    pub token_mint_b: Account<'info, Mint>,
+
+    /// CHECK: Validate address by deriving pda。 Create metadata_account without the help of anchor.
+    #[account(
+        mut,
+        // Metaplex 官方规定的算法
+        seeds = [b"metadata", token_metadata_program.key().as_ref(), mint_account.key().as_ref()],
+        bump,
+        // 显式指定派生源为 Metaplex 程序
+        seeds::program = token_metadata_program.key(),
+    )]
+    pub metadata_account: UncheckedAccount<'info>,
+
+    // todo:: token_a and token_b should be sorted
+    #[account(
+        init,
+        payer = payer,
+        seeds = [ 
+            b"swap_mint", 
+            token_mint_a.key().as_ref(),
+            token_mint_b.key().as_ref(),
+        ],
+        bump,  
+        mint::decimals = 9,
+        mint::authority = payer.key(),
+        constraint = token_mint_a.key() < token_mint_b.key() @ SwapError::InvalidTokenOrder
+    )]
+    pub mint_account:  Account<'info, Mint>,
+
+    #[account(
+        init,
+        payer = payer,
+        space = 8 + SwapPool::INIT_SPACE,
+        seeds = [ 
+            b"swap_pool", 
+            token_mint_a.key().as_ref(),
+            token_mint_b.key().as_ref(),
+        ],
+        bump,  
+        constraint = token_mint_a.key() < token_mint_b.key() @ SwapError::InvalidTokenOrder
+    )]
+    pub swap_pool:  Account<'info, SwapPool>,
+
+    pub token_metadata_program: Program<'info, Metadata>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+    pub rent: Sysvar<'info, Rent>,
+}
+
+#[account]
+#[derive(InitSpace)] 
+#[derive(Default)]
+pub struct SwapPool {
+    pub token_mint_a: Pubkey,
+    pub token_mint_b: Pubkey,
+    pub reserve_a: u64,
+    pub reserve_b: u64,
+    pub price_a_cumulative_last: u128,
+    pub price_b_cumulative_last: u128,
+    pub block_timestamp_last: u64,
+    pub k_last: u64,
+}
+
+
+#[error_code]
+pub enum SwapError {
+    #[msg("Invalid token order")]
+    InvalidTokenOrder,
+}

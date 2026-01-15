@@ -172,7 +172,10 @@ describe("Swap V2", () => {
       ], 
       TOKEN_METADATA_PROGRAM_ID
     );
-
+    const [poolAuthority] = PublicKey.findProgramAddressSync(
+      [Buffer.from("pool_authority"), mintA.toBuffer(), mintB.toBuffer()], 
+      program.programId
+    );
     const tokenName = "A B Pool";
     const tokenSymbol = "ABP";
     const tokenUri = "https://example.com";
@@ -182,6 +185,7 @@ describe("Swap V2", () => {
         payer: payer.publicKey,
         tokenMintA: mintA,
         tokenMintB: mintB,
+        poolAuthority: poolAuthority, // optional (PDA)
         metadataAccount: metadataAccount, // optional (PDA)
         mintAccount: mintAccount, // optional (PDA)
         swapPool: swapPoolPda, // optional (PDA)
@@ -204,10 +208,11 @@ describe("Swap V2", () => {
     expect(mintInfo.supply.toString()).to.equal("0");
     expect(mintInfo.decimals).to.equal(9);
     expect(mintInfo.address?.toBase58()).to.equal(mintAccount.toBase58());
-    expect(mintInfo.mintAuthority?.toBase58()).to.equal(payer.publicKey.toBase58());
+    expect(mintInfo.mintAuthority?.toBase58()).to.equal(poolAuthority.toBase58());
     {
       const accountInfo = await program.provider.connection.getAccountInfo(metadataAccount);
-      console.log(accountInfo);
+      // console.log(accountInfo);
+
       const metadata = deserializeMetadata(
         {
           executable: accountInfo.executable,
@@ -218,7 +223,7 @@ describe("Swap V2", () => {
             decimals: 9,
           },
           publicKey: publicKey(metadataAccount.toBase58()),
-          data: new Uint8Array(accountInfo.data.buffer),
+          data: new Uint8Array(accountInfo.data),
         }
       );
       // console.log(metadata);

@@ -15,19 +15,38 @@ pub fn create_pool_inner(
     token_symbol: String,
     token_uri: String,
 ) -> Result<()> {
+
+    let bump = ctx.bumps.pool_authority;
+    let mint_a_key;
+    let mint_b_key;
+    if ctx.accounts.token_mint_a.key() > ctx.accounts.token_mint_b.key() {
+        mint_a_key = ctx.accounts.token_mint_b.key();
+        mint_b_key = ctx.accounts.token_mint_a.key();
+    } else {
+        mint_a_key = ctx.accounts.token_mint_a.key();
+        mint_b_key = ctx.accounts.token_mint_b.key();
+    }
+    
+    let signer_seeds: &[&[&[u8]]] = &[&[
+        b"pool_authority",
+        mint_a_key.as_ref(),
+        mint_b_key.as_ref(),
+        &[bump],// need to be the last element
+    ]];
     msg!("Creating metadata account...");
     create_metadata_accounts_v3(
-        CpiContext::new(
+        CpiContext::new_with_signer(
             ctx.accounts.token_metadata_program.to_account_info(),
             CreateMetadataAccountsV3 {
                 metadata: ctx.accounts.metadata_account.to_account_info(),
                 mint: ctx.accounts.mint_account.to_account_info(),
-                mint_authority: ctx.accounts.payer.to_account_info(),
+                mint_authority: ctx.accounts.pool_authority.to_account_info(),
                 update_authority: ctx.accounts.payer.to_account_info(),
                 payer: ctx.accounts.payer.to_account_info(),
                 system_program: ctx.accounts.system_program.to_account_info(),
                 rent: ctx.accounts.rent.to_account_info(),
             },
+            signer_seeds,
         ),
         DataV2 {
             name: token_name,
@@ -59,6 +78,18 @@ pub struct CreatePool<'info> {
     // #[account(mut)]
     pub token_mint_b: Account<'info, Mint>,
 
+    /// CHECK: Read only authority
+    #[account(
+        seeds = [
+            b"pool_authority",
+            token_mint_a.key().as_ref(),
+            token_mint_b.key().as_ref(),
+        ],
+        bump,
+        constraint = token_mint_a.key() < token_mint_b.key() @ SwapError::InvalidTokenOrder
+    )]
+    pub pool_authority: AccountInfo<'info>,
+
     /// CHECK: Validate address by deriving pda。 Create metadata_account without the help of anchor.
     #[account(
         mut,
@@ -81,7 +112,7 @@ pub struct CreatePool<'info> {
         ],
         bump,  
         mint::decimals = 9,
-        mint::authority = payer.key(),
+        mint::authority = pool_authority.key(),
         constraint = token_mint_a.key() < token_mint_b.key() @ SwapError::InvalidTokenOrder
     )]
     pub mint_account:  Account<'info, Mint>,

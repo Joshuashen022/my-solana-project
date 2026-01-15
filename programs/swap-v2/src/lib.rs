@@ -9,6 +9,8 @@ use anchor_lang::prelude::*;
 
 declare_id!("5594uyd25SaSWj7ZXNGntpva6TD8gp6YWnJHw8gFWWbV");
 
+// const MINIMUM_LIQUIDITY: u64 = 1000; // 1 SOL
+
 #[program]
 pub mod swap_v2 {
     use super::*;

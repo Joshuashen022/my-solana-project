@@ -481,6 +481,6 @@ describe.skip("my-project", () => {
       commitment: "confirmed",
       maxSupportedTransactionVersion: 0,
     });
-    console.log("txInfo:", txInfo);
+    // console.log("txInfo:", txInfo);
   });
 });

@@ -45,3 +45,16 @@ anchor localnet
 Finish approve and revoke in Token Program
 
 Write a uniswap V2
+
+according to https://github.com/Uniswap/v2-core
+
+## todo list
+✅ init
+
+✅ create pool
+
+❌ deposit
+
+❌ withdraw
+
+❌ swap

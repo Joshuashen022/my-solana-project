@@ -1,9 +1,11 @@
 mod initialize;
 mod create_pool;
+mod mint;
 // mod create_pool_example;
 
 use initialize::*;
 use create_pool::*;
+use mint::*;
 // use create_pool_example::*;
 use anchor_lang::prelude::*;
 

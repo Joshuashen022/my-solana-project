@@ -1,7 +1,7 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import BN from "bn.js";
-import { createMint, getMint } from "@solana/spl-token";
+import { createMint, getMint, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { assert, expect } from "chai";
 import { SwapV2 } from "../target/types/swap_v2";
 
@@ -138,7 +138,7 @@ describe("Swap V2", () => {
       null,
       9
     );
-    
+    const mintAOrigin = mintA;
     let mintB = await createMint(
       provider.connection,
       mintKeypairB,
@@ -146,7 +146,8 @@ describe("Swap V2", () => {
       null,
       9
     );
-
+    const mintBOrigin = mintB;
+ 
     // Ensure token_mint_a < token_mint_b to satisfy the constraint
     // Compare PublicKeys by their byte representation
     const mintABuffer = mintA.toBuffer();
@@ -176,6 +177,10 @@ describe("Swap V2", () => {
       [Buffer.from("pool_authority"), mintA.toBuffer(), mintB.toBuffer()], 
       program.programId
     );
+    
+    const tokenAccountA = getAssociatedTokenAddressSync(mintAOrigin, swapPoolPda, true);
+    const tokenAccountB = getAssociatedTokenAddressSync(mintBOrigin, swapPoolPda, true);
+  
     const tokenName = "A B Pool";
     const tokenSymbol = "ABP";
     const tokenUri = "https://example.com";
@@ -189,9 +194,14 @@ describe("Swap V2", () => {
         metadataAccount: metadataAccount, // optional (PDA)
         mintAccount: mintAccount, // optional (PDA)
         swapPool: swapPoolPda, // optional (PDA)
+        tokenAccountA: tokenAccountA, // optional (PDA)
+        tokenAccountB: tokenAccountB, // optional (PDA)
       })
       .signers([payer.payer])
       .rpc();
+    /////////////////////////////////////////////////
+    ///////// CHECK TX INFO /////////////////////////
+    /////////////////////////////////////////////////
     {
       const { blockhash, lastValidBlockHeight } = await provider.connection.getLatestBlockhash();
       await provider.connection.confirmTransaction(
@@ -204,6 +214,10 @@ describe("Swap V2", () => {
       });
       // console.log("txInfo:", txInfo.meta.logMessages);
     }
+
+    /////////////////////////////////////////////////
+    ///////// CHECK MINT INFO //////////////////////
+    /////////////////////////////////////////////////
     const mintInfo = await getMint(program.provider.connection, mintAccount);
     expect(mintInfo.supply.toString()).to.equal("0");
     expect(mintInfo.decimals).to.equal(9);

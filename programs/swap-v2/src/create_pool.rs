@@ -1,11 +1,12 @@
 use {
     anchor_lang::prelude::*,
     anchor_spl::{
+        associated_token::AssociatedToken,
         metadata::{
             create_metadata_accounts_v3, mpl_token_metadata::types::DataV2,
             CreateMetadataAccountsV3, Metadata,
         },
-        token::{Mint, Token},   
+        token::{Mint, Token, TokenAccount},   
     },
 };
 
@@ -131,10 +132,27 @@ pub struct CreatePool<'info> {
     )]
     pub swap_pool:  Account<'info, SwapPool>,
 
+    #[account(
+        init,
+        payer = payer,
+        associated_token::mint = token_mint_a,
+        associated_token::authority = swap_pool,
+    )]
+    pub token_account_a: Account<'info, TokenAccount>,
+
+    #[account(
+        init,
+        payer = payer,
+        associated_token::mint = token_mint_b,
+        associated_token::authority = swap_pool,
+    )]
+    pub token_account_b: Account<'info, TokenAccount>,
+
     pub token_metadata_program: Program<'info, Metadata>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
 }
 
 #[account]

@@ -196,6 +196,7 @@ describe("Swap V2", () => {
         swapPool: swapPoolPda, // optional (PDA)
         tokenAccountA: tokenAccountA, // optional (PDA)
         tokenAccountB: tokenAccountB, // optional (PDA)
+        feeTo: null,
       })
       .signers([payer.payer])
       .rpc();
@@ -255,5 +256,124 @@ describe("Swap V2", () => {
     expect(pool.priceBCumulativeLast.toString()).to.equal("0");
     expect(pool.blockTimestampLast.toString()).to.equal("0");
     expect(pool.kLast.toString()).to.equal("0");
+  });
+
+  it("Mint liquidity", async () => {
+    const mintKeypairA = new anchor.web3.Keypair();
+    const mintKeypairB = new anchor.web3.Keypair();
+    // funding mintA with SOL
+    {
+      const transferInstruction = SystemProgram.transfer({
+        fromPubkey: payer.publicKey,
+        toPubkey: mintKeypairA.publicKey,
+        lamports: 0.01 * LAMPORTS_PER_SOL,
+      });
+
+      const transaction = new Transaction().add(transferInstruction);
+
+      await provider.sendAndConfirm(transaction);
+      provider.connection.getAccountInfo(mintKeypairA.publicKey).then((info) => {
+        expect(info?.lamports).to.be.greaterThan(0);
+      });
+    }
+    // funding mintB with SOL
+    {
+      const transferInstruction = SystemProgram.transfer({
+        fromPubkey: payer.publicKey,
+        toPubkey: mintKeypairB.publicKey,
+        lamports: 0.01 * LAMPORTS_PER_SOL,
+      });
+
+      const transaction = new Transaction().add(transferInstruction);
+
+      await provider.sendAndConfirm(transaction);
+      provider.connection.getAccountInfo(mintKeypairB.publicKey).then((info) => {
+        expect(info?.lamports).to.be.greaterThan(0);
+      });
+    }
+    let mintA = await createMint(
+      provider.connection,
+      mintKeypairA,
+      payer.publicKey,
+      null,
+      9
+    );
+    const mintAOrigin = mintA;
+    let mintB = await createMint(
+      provider.connection,
+      mintKeypairB,
+      payer.publicKey,
+      null,
+      9
+    );
+    const mintBOrigin = mintB;
+ 
+    // Ensure token_mint_a < token_mint_b to satisfy the constraint
+    // Compare PublicKeys by their byte representation
+    const mintABuffer = mintA.toBuffer();
+    const mintBBuffer = mintB.toBuffer();
+    if (Buffer.compare(mintABuffer, mintBBuffer) > 0) {
+      // Swap if mintA > mintB
+      [mintA, mintB] = [mintB, mintA];
+    }
+
+    const [swapPoolPda] = PublicKey.findProgramAddressSync(
+      [Buffer.from("swap_pool"), mintA.toBuffer(), mintB.toBuffer()], 
+      program.programId
+    );
+    const [mintAccount] = PublicKey.findProgramAddressSync(
+      [Buffer.from("swap_mint"), mintA.toBuffer(), mintB.toBuffer()], 
+      program.programId
+    );
+    const [metadataAccount] = PublicKey.findProgramAddressSync(
+      [
+        Buffer.from("metadata"), 
+        TOKEN_METADATA_PROGRAM_ID.toBuffer(), 
+        mintAccount.toBuffer()
+      ], 
+      TOKEN_METADATA_PROGRAM_ID
+    );
+    const [poolAuthority] = PublicKey.findProgramAddressSync(
+      [Buffer.from("pool_authority"), mintA.toBuffer(), mintB.toBuffer()], 
+      program.programId
+    );
+    
+    const tokenAccountA = getAssociatedTokenAddressSync(mintAOrigin, swapPoolPda, true);
+    const tokenAccountB = getAssociatedTokenAddressSync(mintBOrigin, swapPoolPda, true);
+  
+    const tokenName = "A B Pool";
+    const tokenSymbol = "ABP";
+    const tokenUri = "https://example.com";
+    const signatureResult = await program.methods
+      .createPool(tokenName, tokenSymbol, tokenUri)
+      .accounts({
+        payer: payer.publicKey,
+        tokenMintA: mintA,
+        tokenMintB: mintB,
+        poolAuthority: poolAuthority, // optional (PDA)
+        metadataAccount: metadataAccount, // optional (PDA)
+        mintAccount: mintAccount, // optional (PDA)
+        swapPool: swapPoolPda, // optional (PDA)
+        tokenAccountA: tokenAccountA, // optional (PDA)
+        tokenAccountB: tokenAccountB, // optional (PDA)
+        feeTo: null,
+      })
+      .signers([payer.payer])
+      .rpc();
+    /////////////////////////////////////////////////
+    ///////// CHECK TX INFO /////////////////////////
+    /////////////////////////////////////////////////
+    {
+      const { blockhash, lastValidBlockHeight } = await provider.connection.getLatestBlockhash();
+      await provider.connection.confirmTransaction(
+        { signature: signatureResult, blockhash, lastValidBlockHeight },
+        "confirmed"
+      );
+      const txInfo = await provider.connection.getParsedTransaction(signatureResult, {
+        commitment: "confirmed",
+        maxSupportedTransactionVersion: 0,
+      });
+      // console.log("txInfo:", txInfo.meta.logMessages);
+    }
   });
 });

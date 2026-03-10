@@ -15,7 +15,6 @@ pub fn create_pool_inner(
     token_name: String,
     token_symbol: String,
     token_uri: String,
-    fee_to: Option<Pubkey>,
 ) -> Result<()> {
 
     let bump = ctx.bumps.pool_authority;
@@ -66,7 +65,7 @@ pub fn create_pool_inner(
     msg!("Metadata account created successfully.");
     ctx.accounts.swap_pool.token_mint_a = ctx.accounts.token_mint_a.key();
     ctx.accounts.swap_pool.token_mint_b = ctx.accounts.token_mint_b.key();
-    ctx.accounts.swap_pool.fee_to = fee_to;
+    ctx.accounts.swap_pool.fee_to = ctx.accounts.fee_to.as_ref().map(|acc| acc.key());
     Ok(())
 }
 
@@ -158,6 +157,9 @@ pub struct CreatePool<'info> {
         associated_token::authority = swap_pool, // Owned by the program
     )]
     pub locked_liquidity_vault: Account<'info, TokenAccount>,
+
+    /// CHECK: fee to account
+    pub fee_to: Option<UncheckedAccount<'info>>,
 
     pub token_metadata_program: Program<'info, Metadata>,
     pub token_program: Program<'info, Token>,

@@ -25,8 +25,8 @@ pub mod swap_v2 {
         set_fee_recipient_inner(ctx, fee_recipient)
     }
 
-    pub fn create_pool(ctx: Context<CreatePool>, token_name: String, token_symbol: String, token_uri: String, fee_to: Option<Pubkey>) -> Result<()> {
-        create_pool_inner(ctx, token_name, token_symbol, token_uri, fee_to)
+    pub fn create_pool(ctx: Context<CreatePool>, token_name: String, token_symbol: String, token_uri: String) -> Result<()> {
+        create_pool_inner(ctx, token_name, token_symbol, token_uri)
     }
 
     pub fn mint_liquidity(ctx: Context<MintLiquidity>) -> Result<()> {

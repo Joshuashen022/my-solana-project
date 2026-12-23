@@ -6,10 +6,10 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-lever = "3ymUyCj3Mf6atxxUwCY8CKDfaTyQ62Rz7CVSkdRy9APh"
-my_project = "GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR"
-swap_v2 = "5594uyd25SaSWj7ZXNGntpva6TD8gp6YWnJHw8gFWWbV"
-token = "9REyHEafQhtTs4ePs1XRNVmeat7y5yyucUS45Ev1pqKp"
+lever = "AfLt9XYK7xNEtkBrsE6yzGMdkYzD7GyFGch15Fe6NviE"
+my_project = "FZwoLJq14yB4ZmtmDQqcWNFjTdgg73s3qikY6vjPX3pa"
+swap_v2 = "B81NdZQncsWDxhecg4PGtpPS5xo3Sesyy2BRbuC1UC7h"
+token = "Fvb56GjtbyA8JbmAuYm7Hv2w2wT1fNcBCXTW1uRGnbbs"
 
 [registry]
 url = "https://api.apr.dev"
@@ -24,7 +24,6 @@ test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 \"tests/**/*.ts\""
 [test]
 startup_wait = 5000
 shutdown_wait = 2000
-# set this upgradable to true to read program data
 upgradeable = true
 
 [test.validator]

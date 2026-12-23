@@ -138,7 +138,6 @@ describe("Swap V2", () => {
       null,
       9
     );
-    const mintAOrigin = mintA;
     let mintB = await createMint(
       provider.connection,
       mintKeypairB,
@@ -146,8 +145,7 @@ describe("Swap V2", () => {
       null,
       9
     );
-    const mintBOrigin = mintB;
- 
+
     // Ensure token_mint_a < token_mint_b to satisfy the constraint
     // Compare PublicKeys by their byte representation
     const mintABuffer = mintA.toBuffer();
@@ -178,8 +176,8 @@ describe("Swap V2", () => {
       program.programId
     );
     
-    const tokenAccountA = getAssociatedTokenAddressSync(mintAOrigin, swapPoolPda, true);
-    const tokenAccountB = getAssociatedTokenAddressSync(mintBOrigin, swapPoolPda, true);
+    const tokenAccountA = getAssociatedTokenAddressSync(mintA, swapPoolPda, true);
+    const tokenAccountB = getAssociatedTokenAddressSync(mintB, swapPoolPda, true);
   
     const tokenName = "A B Pool";
     const tokenSymbol = "ABP";
@@ -298,7 +296,6 @@ describe("Swap V2", () => {
       null,
       9
     );
-    const mintAOrigin = mintA;
     let mintB = await createMint(
       provider.connection,
       mintKeypairB,
@@ -306,7 +303,6 @@ describe("Swap V2", () => {
       null,
       9
     );
-    const mintBOrigin = mintB;
  
     // Ensure token_mint_a < token_mint_b to satisfy the constraint
     // Compare PublicKeys by their byte representation
@@ -338,8 +334,8 @@ describe("Swap V2", () => {
       program.programId
     );
     
-    const tokenAccountA = getAssociatedTokenAddressSync(mintAOrigin, swapPoolPda, true);
-    const tokenAccountB = getAssociatedTokenAddressSync(mintBOrigin, swapPoolPda, true);
+    const tokenAccountA = getAssociatedTokenAddressSync(mintA, swapPoolPda, true);
+    const tokenAccountB = getAssociatedTokenAddressSync(mintB, swapPoolPda, true);
   
     const tokenName = "A B Pool";
     const tokenSymbol = "ABP";

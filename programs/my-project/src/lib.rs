@@ -19,7 +19,7 @@ use verify_ed25519::*;
 use anchor_lang::prelude::*;
 use solana_program::blake3;
 
-declare_id!("GhT9px93wzhk8TB9rjP5jMntfzvBrrbaNyUByDcM9SHR");
+declare_id!("FZwoLJq14yB4ZmtmDQqcWNFjTdgg73s3qikY6vjPX3pa");
 
 #[program]
 mod my_project {

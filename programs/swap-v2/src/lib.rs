@@ -9,7 +9,7 @@ use mint::*;
 // use create_pool_example::*;
 use anchor_lang::prelude::*;
 
-declare_id!("5594uyd25SaSWj7ZXNGntpva6TD8gp6YWnJHw8gFWWbV");
+declare_id!("B81NdZQncsWDxhecg4PGtpPS5xo3Sesyy2BRbuC1UC7h");
 
 // const MINIMUM_LIQUIDITY: u64 = 1000; // 1 SOL
 

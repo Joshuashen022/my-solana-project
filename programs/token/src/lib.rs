@@ -7,12 +7,12 @@ use burn::*;
 use create::*;
 use mint::*;
 use transfer::*;
-declare_id!("9REyHEafQhtTs4ePs1XRNVmeat7y5yyucUS45Ev1pqKp");
+declare_id!("Fvb56GjtbyA8JbmAuYm7Hv2w2wT1fNcBCXTW1uRGnbbs");
 
 use anchor_lang::prelude::*;
 
 #[program]
-pub mod create_token {
+pub mod token {
     use super::*;
 
     // token factory

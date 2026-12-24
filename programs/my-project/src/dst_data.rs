@@ -63,7 +63,7 @@ pub struct UpdateAddressInfo<'info> {
         // so we separate the create and update.
         realloc = 8 + 4 + name.len() + 1 + 4 + street.len() + 4 + city.len(),
         realloc::payer = payer,    // 如果空间增加，额外的租金从 payer 扣除
-        realloc::zero = false,     // 设为 false 表示我们不打算将新内存全部抹零，而是直接覆盖
+        realloc::zero = true,
     )]
     pub address_info: Account<'info, MaxLengthData>,
 

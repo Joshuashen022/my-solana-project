@@ -1,7 +1,6 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::sysvar::instructions::load_instruction_at_checked;
-// use anchor_lang::solana_program;
 use crate::data_account::NewAccount;
+use solana_program::sysvar::instructions::{load_instruction_at_checked, ID as INSTRUCTIONS_SYSVAR_ID};
 use solana_sdk_ids::ed25519_program;
 
 pub fn process_secure_action(ctx: Context<SecureAction>, data: u64) -> Result<()> {
@@ -24,8 +23,8 @@ pub fn process_secure_action(ctx: Context<SecureAction>, data: u64) -> Result<()
 #[derive(Accounts)]
 pub struct SecureAction<'info> {
     /// CHECK: Instructions Sysvar address check
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instructions_sysvar: AccountInfo<'info>,
+    #[account(address = INSTRUCTIONS_SYSVAR_ID)]
+    pub instructions_sysvar: UncheckedAccount<'info>,
 
     #[account(init_if_needed, payer = signer, space = 8 + 8)]
     pub new_account: Account<'info, NewAccount>,

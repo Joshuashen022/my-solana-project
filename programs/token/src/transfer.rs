@@ -51,7 +51,7 @@ pub fn transfer_tokens_inner(ctx: Context<TransferTokens>, amount: u64) -> Resul
     // Invoke the transfer instruction on the token program
     transfer(
         CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
+            Token::id(),
             Transfer {
                 from: ctx.accounts.sender_token_account.to_account_info(),
                 to: ctx.accounts.to_token_account.to_account_info(),
@@ -85,7 +85,7 @@ pub fn transfer_tokens_checked_inner(
     // Invoke the transfer instruction on the token program
     transfer_checked(
         CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
+            Token::id(),
             TransferChecked {
                 from: ctx.accounts.sender_token_account.to_account_info(),
                 to: ctx.accounts.to_token_account.to_account_info(),

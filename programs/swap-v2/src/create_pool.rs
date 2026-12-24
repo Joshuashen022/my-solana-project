@@ -37,7 +37,7 @@ pub fn create_pool_inner(
     msg!("Creating metadata account...");
     create_metadata_accounts_v3(
         CpiContext::new_with_signer(
-            ctx.accounts.token_metadata_program.to_account_info(),
+            ctx.accounts.token_metadata_program.key(),
             CreateMetadataAccountsV3 {
                 metadata: ctx.accounts.metadata_account.to_account_info(),
                 mint: ctx.accounts.mint_account.to_account_info(),
@@ -90,7 +90,7 @@ pub struct CreatePool<'info> {
         bump,
         constraint = token_mint_a.key() < token_mint_b.key() @ SwapError::InvalidTokenOrder
     )]
-    pub pool_authority: AccountInfo<'info>,
+    pub pool_authority: UncheckedAccount<'info>,
 
     /// CHECK: Validate address by deriving pda。 Create metadata_account without the help of anchor.
     #[account(
@@ -188,4 +188,14 @@ pub struct SwapPool {
 pub enum SwapError {
     #[msg("Invalid token order")]
     InvalidTokenOrder,
+    #[msg("Fee to account not found")]
+    FeeToAccountNotFound,
+    #[msg("Minimum liquidity not met")]
+    MinLiquidityNotMet,
+    #[msg("Insufficient liquidity")]
+    InsufficientLiquidity,
+    #[msg("Invalid time delta")]
+    InvalidTimeDelta,
+    #[msg("Arithmetic overflow")]
+    ArithmeticOverflow,
 }

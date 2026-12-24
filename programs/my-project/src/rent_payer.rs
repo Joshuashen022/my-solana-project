@@ -25,7 +25,7 @@ pub struct InitRentVault<'info> {
 pub fn init_rent_vault_inner(ctx: Context<InitRentVault>, fund_lamports: u64) -> Result<()> {
     transfer(
         CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
+            System::id(),
             Transfer {
                 from: ctx.accounts.payer.to_account_info(),
                 // also create rent vault account (because it is not existing)
@@ -64,7 +64,7 @@ pub fn create_new_account_inner(ctx: Context<CreateNewAccount>) -> Result<()> {
     // Create the new account, transferring lamports from the rent vault to the new account
     create_account(
         CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
+            System::id(),
             CreateAccount {
                 from: ctx.accounts.rent_vault.to_account_info(), // From pubkey
                 to: ctx.accounts.new_account.to_account_info(),  // To pubkey

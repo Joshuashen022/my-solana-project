@@ -21,9 +21,9 @@ custom-panic = []
 
 
 [dependencies]
-anchor-lang = {version = "0.32.1", features = ["init-if-needed"]}
-solana-program="2"
-solana-sdk-ids = "2.2.1"
+anchor-lang = {version = "1.2.2", features = ["init-if-needed"]}
+solana-program = "3"
+solana-sdk-ids = "3.1.0"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

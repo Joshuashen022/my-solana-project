@@ -1,4 +1,4 @@
-import * as anchor from "@coral-xyz/anchor";
+import * as anchor from "@anchor-lang/core";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import BN from "bn.js";
 import { createMint, getMint, getAssociatedTokenAddressSync } from "@solana/spl-token";
@@ -31,7 +31,7 @@ describe("Swap V2", () => {
     const feeRecipient = new anchor.web3.Keypair();
     const signatureResult = await program.methods
       .initialize(feeRecipient.publicKey)
-      .accounts({
+      .accountsPartial({
         admin: payer.publicKey,
         swapV2Config: configPda,
         programData: programDataAddress,
@@ -56,7 +56,7 @@ describe("Swap V2", () => {
     const newFeeRecipient = new anchor.web3.Keypair();
     const signatureResult2 = await program.methods
       .setFeeRecipient(newFeeRecipient.publicKey)
-      .accounts({
+      .accountsPartial({
         admin: payer.publicKey,
         swapV2Config: configPda,
       })
@@ -85,7 +85,7 @@ describe("Swap V2", () => {
     try {
       await program.methods
         .setFeeRecipient(wrongAdmin.publicKey)
-        .accounts({
+        .accountsPartial({
           admin: wrongAdmin.publicKey,
           swapV2Config: configPda,
         })
@@ -184,7 +184,7 @@ describe("Swap V2", () => {
     const tokenUri = "https://example.com";
     const signatureResult = await program.methods
       .createPool(tokenName, tokenSymbol, tokenUri)
-      .accounts({
+      .accountsPartial({
         payer: payer.publicKey,
         tokenMintA: mintA,
         tokenMintB: mintB,
@@ -342,7 +342,7 @@ describe("Swap V2", () => {
     const tokenUri = "https://example.com";
     const signatureResult = await program.methods
       .createPool(tokenName, tokenSymbol, tokenUri)
-      .accounts({
+      .accountsPartial({
         payer: payer.publicKey,
         tokenMintA: mintA,
         tokenMintB: mintB,

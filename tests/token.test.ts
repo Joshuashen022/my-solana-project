@@ -1,6 +1,6 @@
-import * as anchor from "@coral-xyz/anchor";
+import * as anchor from "@anchor-lang/core";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
-import type { CreateToken } from "../target/types/create_token";
+import type { Token } from "../target/types/token";
 import BN from "bn.js";
 import { getAssociatedTokenAddressSync, getMint, getAccount } from "@solana/spl-token";
 import { assert, expect } from "chai";
@@ -9,7 +9,7 @@ describe.skip("Create Tokens", () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
   const payer = provider.wallet as anchor.Wallet;
-  const program = anchor.workspace.CreateToken as anchor.Program<CreateToken>;
+  const program = anchor.workspace.Token as anchor.Program<Token>;
   const TOKEN_METADATA_PROGRAM_ID = new PublicKey("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 
   const metadata = {
@@ -39,7 +39,7 @@ describe.skip("Create Tokens", () => {
     // SPL Token default = 9 decimals
     await program.methods
       .createToken(decimals, metadata.name, metadata.symbol, metadata.uri)
-      .accounts({
+      .accountsPartial({
         payer: payer.publicKey,
         mintAccount: erc20MintKeypair.publicKey,
         metadataAccount: metadataAddress, // optional (PDA)
@@ -70,7 +70,7 @@ describe.skip("Create Tokens", () => {
     // NFT default = 0 decimals
     await program.methods
       .createToken(0, metadata.name, metadata.symbol, metadata.uri)
-      .accounts({
+      .accountsPartial({
         payer: payer.publicKey,
         mintAccount: mintNFTKeypair.publicKey,
         metadataAccount: metadataAddressNFT, // optional (PDA)
@@ -95,7 +95,7 @@ describe.skip("Create Tokens", () => {
     );
     await program.methods
       .mintToken(new BN(1000000000))
-      .accounts({
+      .accountsPartial({
         mintAuthority: payer.publicKey,
         to: mintToKeypair.publicKey,
         mintAccount: erc20MintKeypair.publicKey,
@@ -115,7 +115,7 @@ describe.skip("Create Tokens", () => {
     );
     await program.methods
       .burnToken(new BN(500000000))
-      .accounts({
+      .accountsPartial({
         from: mintToKeypair.publicKey,
         mintAccount: erc20MintKeypair.publicKey,
         associatedTokenAccount: recepientTokenAddress, // (optional) because anchor's structure ·
@@ -159,7 +159,7 @@ describe.skip("Create Tokens", () => {
     {
       const signatureResult = await program.methods
         .transferTokens(new BN(10), 9)
-        .accounts({
+        .accountsPartial({
           sender: mintToKeypair.publicKey,
           to: recipientKeypair2.publicKey,
           mintAccount: erc20MintKeypair.publicKey,
@@ -192,7 +192,7 @@ describe.skip("Create Tokens", () => {
     {
       const signatureResult = await program.methods
         .transferTokens(new BN(10), null)
-        .accounts({
+        .accountsPartial({
           sender: mintToKeypair.publicKey,
           to: recipientKeypair2.publicKey,
           mintAccount: erc20MintKeypair.publicKey,

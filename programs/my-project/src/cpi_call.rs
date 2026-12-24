@@ -18,7 +18,7 @@ pub struct PullLever<'info> {
 
 pub fn pull_lever_inner(ctx: Context<PullLever>, name: String) -> Result<()> {
     let cpi_ctx = CpiContext::new(
-        ctx.accounts.lever_program.to_account_info(),
+        lever::ID,
         SwitchPower {
             power: ctx.accounts.power.to_account_info(),
         },

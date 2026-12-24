@@ -1,5 +1,5 @@
-import * as anchor from "@coral-xyz/anchor";
-import { Program, AnchorError } from "@coral-xyz/anchor";
+import * as anchor from "@anchor-lang/core";
+import { Program, AnchorError } from "@anchor-lang/core";
 import { MyProject } from "../target/types/my_project";
 import { Lever } from "../target/types/lever";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey, Ed25519Program, Transaction } from "@solana/web3.js";
@@ -27,7 +27,7 @@ describe.skip("my-project", () => {
     const data = new BN(origin);
     await program.methods
       .initialize(data)
-      .accounts({
+      .accountsPartial({
         newAccount: newAccountKp.publicKey, // 指定地址，这个地址还不存在！
         // signer: anchor.getProvider().publicKey, // optional
       })
@@ -59,7 +59,7 @@ describe.skip("my-project", () => {
     {
       await program.methods
         .increment()
-        .accounts({
+        .accountsPartial({
           newAccount: newAccountKp.publicKey, // 这个地址已经存在！
           signer: anchor.getProvider().publicKey,
         })
@@ -75,7 +75,7 @@ describe.skip("my-project", () => {
       const data = new BN(origin);
       await program.methods
         .initialize(data)
-        .accounts({
+        .accountsPartial({
           newAccount: newAccountKp.publicKey,
           // signer: anchor.getProvider().publicKey, // optional
         })
@@ -94,7 +94,7 @@ describe.skip("my-project", () => {
       try {
         await program.methods
           .initialize(data)
-          .accounts({
+          .accountsPartial({
             newAccount: newAccountKp.publicKey,
           })
           .signers([random]) // should be same as `newAccountKp`
@@ -116,7 +116,7 @@ describe.skip("my-project", () => {
     const newAccountKp = Keypair.generate();
     await program.methods
       .createAddressInfo(name, houseNumber, street, city)
-      .accounts({
+      .accountsPartial({
         addressInfo: newAccountKp.publicKey,
         payer: anchor.getProvider().publicKey,
       })
@@ -147,7 +147,7 @@ describe.skip("my-project", () => {
     const city2 = "NY222222222";
     await program.methods
       .updateAddressInfo(name2, houseNumber2, street2, city2)
-      .accounts({
+      .accountsPartial({
         addressInfo: newAccountKp.publicKey,
         payer: anchor.getProvider().publicKey,
       })
@@ -178,7 +178,7 @@ describe.skip("my-project", () => {
 
     await program.methods
       .checkAddressInfo(name, houseNumber, street, city)
-      .accounts({
+      .accountsPartial({
         addressInfo: newAccountKp.publicKey,
         payer: anchor.getProvider().publicKey,
       })
@@ -190,7 +190,7 @@ describe.skip("my-project", () => {
 
       await program.methods
         .checkAddressInfo("ss", 0, street, city)
-        .accounts({
+        .accountsPartial({
           addressInfo: keypair.publicKey,
           payer: anchor.getProvider().publicKey,
         })
@@ -233,7 +233,7 @@ describe.skip("my-project", () => {
 
     const signature2 = await program.methods
       .createUser(name)
-      .accounts({
+      .accountsPartial({
         user: user.publicKey, // optional, this is not needed, because user is provider's
         userAccount: userAccountAddress, //optional
       })
@@ -261,7 +261,7 @@ describe.skip("my-project", () => {
 
     await lever.methods
       .initialize()
-      .accounts({
+      .accountsPartial({
         power: powerAccount.publicKey,
         user: provider.wallet.publicKey,
       })
@@ -270,15 +270,15 @@ describe.skip("my-project", () => {
 
     console.log(
       "powerStatus in program before pull lever",
-      await program.account.powerStatus.fetch(powerAccount.publicKey)
+      await lever.account.powerStatus.fetch(powerAccount.publicKey)
     );
     expect(
-      await program.account.powerStatus.fetch(powerAccount.publicKey).then((data) => data.isOn)
+      await lever.account.powerStatus.fetch(powerAccount.publicKey).then((data) => data.isOn)
     ).to.equal(false);
 
     await program.methods
       .pullLever("Chris")
-      .accounts({
+      .accountsPartial({
         power: powerAccount.publicKey,
       })
       .rpc();
@@ -303,7 +303,7 @@ describe.skip("my-project", () => {
     // console.log("Client hash:", clientHash);
 
     const data = Buffer.from(testString);
-    const simulation = await program.methods.computeHashOnly(data).accounts({}).simulate();
+    const simulation = await program.methods.computeHashOnly(data).accountsPartial({}).simulate();
 
     // 从 simulation 的 logs 中提取 hash
     // simulation 对象的结构可能是 { value: { logs: [...] } } 或直接 { logs: [...] }
@@ -354,7 +354,7 @@ describe.skip("my-project", () => {
       // 1 SOL
       await program.methods
         .initRentVault(fundAmount)
-        .accounts({
+        .accountsPartial({
           payer: anchor.getProvider().publicKey,
         })
         .rpc();
@@ -372,7 +372,7 @@ describe.skip("my-project", () => {
 
       await program.methods
         .createNewAccount()
-        .accounts({
+        .accountsPartial({
           newAccount: newAccount.publicKey,
         })
         .signers([newAccount])
@@ -424,7 +424,7 @@ describe.skip("my-project", () => {
     // Add the program's verifySignature instruction
     const verifySignatureIx = await program.methods
       .verifySignature(new BN(100))
-      .accounts({
+      .accountsPartial({
         instructionsSysvar: anchor.web3.SYSVAR_INSTRUCTIONS_PUBKEY,
         newAccount: newAccountKp.publicKey,
         signer: anchor.getProvider().publicKey,
@@ -464,7 +464,7 @@ describe.skip("my-project", () => {
     console.log("Payer Address:", anchor.getProvider().publicKey.toBase58());
     const signatureResult = await program.methods
       .initializeProgramData(anchor.getProvider().publicKey)
-      .accounts({
+      .accountsPartial({
         admin: anchor.getProvider().publicKey,
         swapV2Config: configPda,
         programData: programDataAddress,

@@ -7,7 +7,7 @@ use {
 };
 use primitive_types::U256;
 use anchor_lang::solana_program::pubkey::Pubkey;
-use super::SwapPool;
+use super::{SwapError, SwapPool};
 
 const MIN_LIQUIDITY: u64 = 1000;
 const SCALING_FACTOR: u128 = 2_u128.pow(112);
@@ -49,7 +49,7 @@ pub fn mint_liquidity_inner(ctx: Context<MintLiquidity>) -> Result<()> {
                 if liquidity > 0 {
                     mint_to(
                         CpiContext::new(
-                            ctx.accounts.token_program.to_account_info(),
+                            Token::id(),
                             MintTo {
                                 mint: ctx.accounts.mint_account.to_account_info(),
                                 to: ctx.accounts.fee_to.as_ref().unwrap().to_account_info(),
@@ -77,7 +77,7 @@ pub fn mint_liquidity_inner(ctx: Context<MintLiquidity>) -> Result<()> {
 
         mint_to(
             CpiContext::new(
-                ctx.accounts.token_program.to_account_info(),
+                Token::id(),
                 MintTo {
                     mint: ctx.accounts.mint_account.to_account_info(),
                     to: ctx.accounts.locked_liquidity_vault.to_account_info(),
@@ -99,7 +99,7 @@ pub fn mint_liquidity_inner(ctx: Context<MintLiquidity>) -> Result<()> {
     require!(liquidity > 0, SwapError::InsufficientLiquidity);
     mint_to(
         CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
+            Token::id(),
             MintTo {
                 mint: ctx.accounts.mint_account.to_account_info(),
                 to: ctx.accounts.to_token_account.to_account_info(),
@@ -128,21 +128,6 @@ pub fn mint_liquidity_inner(ctx: Context<MintLiquidity>) -> Result<()> {
 }
 
 
-#[error_code]
-pub enum SwapError {
-    #[msg("Fee to account not found")]
-    FeeToAccountNotFound,
-    #[msg("Minimum liquidity not met")]
-    MinLiquidityNotMet,
-    #[msg("Insufficient liquidity")]
-    InsufficientLiquidity,
-    #[msg("Invalid time delta")]
-    InvalidTimeDelta,
-    #[msg("Arithmetic overflow")]
-    ArithmeticOverflow,
-}
-
-
 #[derive(Accounts)]
 pub struct MintLiquidity<'info> {
     #[account(mut)]
@@ -163,7 +148,7 @@ pub struct MintLiquidity<'info> {
         bump,
         constraint = token_mint_a.key() < token_mint_b.key()
     )]
-    pub pool_authority: AccountInfo<'info>,
+    pub pool_authority: UncheckedAccount<'info>,
 
     #[account(
         mut,

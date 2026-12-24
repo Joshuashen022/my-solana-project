@@ -1,5 +1,5 @@
-import * as anchor from "@coral-xyz/anchor";
-import { Program } from "@coral-xyz/anchor";
+import * as anchor from "@anchor-lang/core";
+import { Program } from "@anchor-lang/core";
 import { MyProject } from "../target/types/my_project";
 
 // Method 1: Simulate transaction (free, no on-chain storage)
